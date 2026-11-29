@@ -331,6 +331,20 @@
     .tree-line-header {
       display: flex; justify-content: center; padding: 6px; position: relative; z-index: 2;
     }
+    /* 🔀 branch menu under a box's action bar */
+    .tree-branch-menu {
+      position: absolute; top: calc(100% + 48px); left: 50%; transform: translateX(-50%); z-index: 5;
+      display: flex; flex-direction: column; gap: 3px; min-width: 160px; max-height: 220px; overflow-y: auto; padding: 6px;
+      background: #001a4d; border: 2px solid #88bbff; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+    }
+    .tree-branch-menu-label { color: #ffb3d9; font-size: 0.75em; font-weight: bold; padding: 0 4px 2px; }
+    .tree-branch-option {
+      padding: 5px 8px; border-radius: 6px; border: 1px solid #5577aa; background: #1a2a5a; color: #fff; cursor: pointer;
+      font-family: inherit; font-weight: bold; font-size: 0.8em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tree-branch-option:hover { background: #44aa44; border-color: #88ff88; }
+    .tree-branch-option.new { border-style: dashed; }
+    .tree-branch-option:disabled { opacity: 0.4; cursor: default; background: #1a2a5a; border-color: #5577aa; }
     /* ◀ name ▶ ✕ kept together in one pill so they never drift apart */
     .tree-line-group {
       display: inline-flex; align-items: center; gap: 2px; flex-wrap: nowrap; white-space: nowrap;
@@ -374,8 +388,8 @@
       position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 44px; padding: 0; border-radius: 8px;
       background: #44aa44; color: #fff; border: 2px solid #88ff88; cursor: pointer; font-size: 0.8em; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
     }
-    .tree-move.left { left: -18px; }
-    .tree-move.right { right: -18px; }
+    .tree-move.up { right: -18px; top: 30%; }
+    .tree-move.down { right: -18px; top: 70%; }
     .tree-move:disabled { opacity: 0.25; cursor: default; }
 
     /* 💕 between partners */
@@ -1822,10 +1836,11 @@
     // --- FAMILY TREE ---
     // treeStore = { trees: [tree], selectedId }
     // tree   = { id, name, lines: [{ id, name }], members: [member] }
-    // member = { id, tama, eyes, color, field, line, partner, parents }
+    // member = { id, tama, eyes, color, field, line, col, partner, parents }
     //   eyes/color: a Tama id or 'default'      field: field index or null
-    //   line:    the lineage column it sits in (generations are the rows)
+    //   line:    the branch (grid column) it sits in      row: its row slot, shared across branches (gaps allowed)
     //   partner: one pair link (🫂)              parents: one parent link (🍼): [] | [soloId] | [pairA, pairB]
+    //   A Tama has at most two parents (a pair) and at most one child.
     const TREE_STORAGE_KEY = 'paradiseCalc.familyTrees.v1';
     const TREE_FILE_FORMAT = 'paradise-family-tree';
     const SHELL_IDS = ['pink_land', 'blue_water', 'purple_sky', 'jade_forest', 'orange_tropics', 'white_glacier', 'neon_planets'];
@@ -1833,7 +1848,8 @@
     let treeDraft = null;        // the Tama being added/edited in the dialog
     let treeConnect = null;      // { fromId, mode: 'child' | 'pair' } while linking two Tamas
     let treeSelectedId = null;   // box highlighted by a tap (touch screens have no hover)
-    let treeMoveId = null;       // box currently showing its ◀ ▶ move arrows
+    let treeMoveId = null;       // box currently showing its ◀ ▶ move arrows (along its branch)
+    let treeBranchMenuId = null; // box currently showing its 🔀 branch menu
 
     const uid = prefix => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const currentTree = () => treeStore.trees.find(t => t.id === treeStore.selectedId) || null;
@@ -1851,6 +1867,34 @@
       tree.lines.push(line);
       return line;
     }
+
+    const occupant = (tree, lineId, row, exceptId) => tree.members.find(k => k.line === lineId && k.row === row && k.id !== exceptId) || null;
+    const childrenOf = (tree, id) => tree.members.filter(k => k.parents.includes(id));
+
+    // First free row in a branch at or below `from` (default: under the branch's last Tama)
+    function freeRow(tree, lineId, from, exceptId) {
+      const used = new Set(tree.members.filter(k => k.line === lineId && k.id !== exceptId).map(k => k.row));
+      let r = Number.isInteger(from) && from >= 0 ? from : (used.size ? Math.max(...used) + 1 : 0);
+      while (used.has(r)) r++;
+      return r;
+    }
+
+    function placeInLine(tree, m, lineId, from) {
+      m.line = lineId;
+      m.row = freeRow(tree, lineId, from, m.id);
+    }
+
+    // Would `m` sitting on row r keep all its parents above it and its child below it?
+    const rowOk = (tree, m, r) => m.parents.every(p => memberById(tree, p).row < r) && childrenOf(tree, m.id).every(k => k.row > r);
+
+    // Children never sit above (or level with) their parents: move `m` down to at least minRow
+    // in its branch, and its child after it
+    function pushBelow(tree, m, minRow) {
+      if (m.row >= minRow) return;
+      m.row = freeRow(tree, m.line, minRow, m.id);
+      childrenOf(tree, m.id).forEach(k => pushBelow(tree, k, m.row + 1));
+    }
+    const belowParents = (tree, m) => (m.parents.length ? Math.max(...m.parents.map(p => memberById(tree, p).row)) + 1 : 0);
 
     // Remove the given branches if no Tama sits on them anymore (e.g. the one a Tama just left)
     function dropEmptyLines(tree, lineIds) {
@@ -1890,6 +1934,14 @@
         if (p && (!canBreed(m) || !canBreed(p))) { m.partner = null; p.partner = null; }
       });
       tree.members.forEach(m => { m.parents = m.parents.filter(id => canBreed(memberById(tree, id))); });
+      tree.members.forEach(m => { if (isLabOnly(m.tama) && m.parents.length === 2) m.parents = []; }); // lab-only: never a pair's child
+      // A Tama has at most one child: extra children from older saves are unlinked (they stay in the tree)
+      const hasChild = new Set();
+      tree.members.forEach(k => {
+        if (!k.parents.length) return;
+        if (k.parents.some(p => hasChild.has(p))) k.parents = [];
+        else k.parents.forEach(p => hasChild.add(p));
+      });
       // Every member sits on a line: its parent's or partner's line if it has none, otherwise a new one
       const lineIds = () => new Set(tree.lines.map(l => l.id));
       for (let pass = 0; pass < 2; pass++) {
@@ -1903,6 +1955,21 @@
       // Clear out empty branches (older saves piled them up), and rename old default "Line N" names
       dropEmptyLines(tree, tree.lines.map(l => l.id));
       tree.lines.forEach(l => { l.name = String(l.name).replace(/^Line (\d+)$/, 'Branch $1'); });
+      // Grid rows: keep valid saved slots (a short-lived version saved them as `col`);
+      // older saves are laid out by generation (parents on the row above their child)
+      const gen = computeGenerations(tree);
+      tree.members.forEach(m => { if (!Number.isInteger(m.row) && Number.isInteger(m.col)) m.row = m.col; delete m.col; });
+      const hasRow = m => Number.isInteger(m.row) && m.row >= 0;
+      const taken = {};
+      tree.members.slice().sort((a, b) => (hasRow(b) - hasRow(a)) || (gen[a.id] - gen[b.id])).forEach(m => {
+        const used = taken[m.line] = taken[m.line] || new Set();
+        let r = hasRow(m) ? m.row : gen[m.id];
+        while (used.has(r)) r++;
+        m.row = r;
+        used.add(r);
+      });
+      // Then make sure every child sits below its parents
+      tree.members.slice().sort((a, b) => gen[a.id] - gen[b.id]).forEach(m => pushBelow(tree, m, belowParents(tree, m)));
       return tree;
     }
 
@@ -1941,6 +2008,7 @@
       treeConnect = null;
       treeSelectedId = null;
       treeMoveId = null;
+      treeBranchMenuId = null;
     }
 
     function createTree() {
@@ -2020,6 +2088,7 @@
           color: toColorKey(m.color),
           field: Number.isInteger(m.field) ? m.field : null,
           line: lineMap[m.line] || null,
+          row: Number.isInteger(m.row) ? m.row : (Number.isInteger(m.col) ? m.col : null),
           partner: idMap[m.partner] || null,
           parents: (Array.isArray(m.parents) ? m.parents : []).map(p => idMap[p]).filter(Boolean)
         }));
@@ -2035,7 +2104,7 @@
     const resolveColorHex = m => resolveColor(m.tama, m.color);
 
     MODAL_CONTEXTS['tree-tama'] = {
-      title: 'Select Adult Tama', filter: isRaisableAdult,
+      title: 'Select Adult Tama', filter: d => d.stage === 3 && !!d.data, // lab-only Tamas too: they can breed
       get: () => treeDraft && treeDraft.tama,
       set: id => {
         treeDraft.tama = id;
@@ -2164,7 +2233,9 @@
       if (existing) Object.assign(existing, { tama, nickname, eyes, color, field });
       else {
         const line = tree.lines.some(l => l.id === treeDraft.line) ? treeDraft.line : newLine(tree).id; // chosen branch, or a new one
-        tree.members.push({ id, tama, nickname, eyes, color, field, line, partner: null, parents: [] });
+        const m = { id, tama, nickname, eyes, color, field, line: null, row: null, partner: null, parents: [] };
+        placeInLine(tree, m, line); // at the end of that branch
+        tree.members.push(m);
       }
       saveTrees();
       closeTreeDialog();
@@ -2217,10 +2288,10 @@
       m.parents = [];
       kids.forEach(k => { k.parents = k.parents.filter(p => p !== id); });
       const oldLine = m.line;
-      m.line = newLine(tree).id;
+      placeInLine(tree, m, newLine(tree).id, m.row); // same row, on a new branch
       dropEmptyLines(tree, [oldLine]);
       treeSelectedId = id;
-      treeMoveId = null;
+      treeMoveId = treeBranchMenuId = null;
       saveTrees();
       renderFamilyTree(id);
     }
@@ -2247,13 +2318,16 @@
         return canBreed(from) && canBreed(target) && !from.partner && !target.partner && !isAncestor(tree, fromId, targetId) && !isAncestor(tree, targetId, fromId);
       }
       // child: `from` becomes the child of `target` (or of target's pair); the parents must be breedable
+      // and childless (a Tama has at most one child). Lab-only Tamas can't be born from a pair (a solo parent is fine).
       if (from.parents.length) return false;
-      return parentSetOf(tree, target).every(p => p !== fromId && canBreed(memberById(tree, p)) && !isAncestor(tree, fromId, p));
+      if (isLabOnly(from.tama) && target.partner) return false;
+      return parentSetOf(tree, target).every(p => p !== fromId && canBreed(memberById(tree, p)) && !isAncestor(tree, fromId, p)
+        && !tree.members.some(k => k.parents.includes(p)));
     }
 
     function startConnect(fromId, mode) {
       treeConnect = treeConnect && treeConnect.fromId === fromId && treeConnect.mode === mode ? null : { fromId, mode };
-      treeMoveId = null;
+      treeMoveId = treeBranchMenuId = null;
       renderFamilyTree();
     }
 
@@ -2262,49 +2336,80 @@
       const { fromId, mode } = treeConnect;
       if (!canConnect(tree, fromId, targetId, mode)) return;
       const from = memberById(tree, fromId), target = memberById(tree, targetId);
-      const oldLines = [from.line, target.line];
-      if (mode === 'pair') {
+      if (mode === 'pair') { // partners can sit anywhere
         from.partner = target.id;
         target.partner = from.id;
-        target.line = from.line; // partners sit side by side on the same branch
       } else {
         from.parents = parentSetOf(tree, target);
         from.eyes = resolveEyes(memberById(tree, from.parents[0])); // a new child starts with its first parent's eyes
-        from.line = target.line; // a child joins its parents' branch
+        pushBelow(tree, from, belowParents(tree, from)); // a child drops below its parents if it was higher
       }
-      dropEmptyLines(tree, oldLines);
       treeConnect = null;
       treeSelectedId = fromId;
       saveTrees();
       renderFamilyTree();
     }
 
-    // Can a Tama (with its partner, who moves along) go one branch left (-1) or right (1)?
-    // Past the edge it gets a new branch there, unless it already has its branch to itself.
-    function canMoveLine(tree, m, dir) {
-      const i = tree.lines.findIndex(l => l.id === m.line) + dir;
-      if (i >= 0 && i < tree.lines.length) return true;
-      return tree.members.some(k => k.line === m.line && k.id !== m.id && k.id !== m.partner);
+    // ↕️ ▲ ▼: can a Tama move one row up or down its branch? A Tama already in that slot swaps places;
+    // children stay below their parents, and the grid grows at most one row past its lowest Tama.
+    function canMoveRow(tree, m, dir) {
+      const r = m.row + dir;
+      if (r < 0) return false;
+      if (dir > 0) {
+        const others = tree.members.filter(k => k.id !== m.id);
+        if (r > (others.length ? Math.max(...others.map(k => k.row)) + 1 : 0)) return false;
+      }
+      const other = occupant(tree, m.line, r, m.id);
+      const old = m.row;
+      m.row = r; if (other) other.row = old; // try the swap
+      const ok = rowOk(tree, m, r) && (!other || rowOk(tree, other, old));
+      m.row = old; if (other) other.row = r;
+      return ok;
     }
 
-    // ↔️ / ◀ ▶: move a Tama (and its partner) to the neighbouring branch, or a new one at the edge
-    function moveMemberLine(id, dir) {
+    function moveMemberRow(id, dir) {
       const tree = currentTree();
       const m = memberById(tree, id);
-      if (!canMoveLine(tree, m, dir)) return;
-      const i = tree.lines.findIndex(l => l.id === m.line) + dir;
-      let target = tree.lines[i];
-      if (!target) {
-        target = newLine(tree); // newLine appends; move it to the left edge when needed
-        if (dir < 0) { tree.lines.pop(); tree.lines.unshift(target); }
-      }
-      const oldLine = m.line;
-      m.line = target.id;
-      const p = m.partner && memberById(tree, m.partner);
-      if (p) p.line = target.id; // partners stay side by side
-      dropEmptyLines(tree, [oldLine]);
+      if (!canMoveRow(tree, m, dir)) return;
+      const r = m.row + dir;
+      const other = occupant(tree, m.line, r, m.id);
+      if (other) other.row = m.row;
+      m.row = r;
       saveTrees();
       renderFamilyTree();
+    }
+
+    // 🔀: can a Tama go to another branch (an existing one, or a new one when it isn't alone already)?
+    const canChangeLine = (tree, m) => tree.lines.length > 1 || tree.members.some(k => k.line === m.line && k.id !== m.id);
+
+    // The row a Tama would take in another branch: its own row if free, else the nearest free one
+    // below (then above) that still keeps it under its parents and over its child; null if none
+    function rowInLine(tree, m, lineId) {
+      const lo = belowParents(tree, m);
+      const kids = childrenOf(tree, m.id);
+      const hi = kids.length ? Math.min(...kids.map(k => k.row)) - 1 : Infinity;
+      const free = r => r >= lo && r <= hi && !occupant(tree, lineId, r, m.id);
+      for (let r = Math.max(m.row, lo); r <= Math.min(hi, m.row + tree.members.length + 1); r++) if (free(r)) return r;
+      for (let r = m.row - 1; r >= lo; r--) if (free(r)) return r;
+      return null;
+    }
+
+    // Move to another branch ('new' makes one, where its own row is always free)
+    function moveMemberToLine(id, lineId) {
+      const tree = currentTree();
+      const m = memberById(tree, id);
+      if (!m || lineId === m.line) return;
+      const existing = tree.lines.some(l => l.id === lineId);
+      const row = existing ? rowInLine(tree, m, lineId) : m.row;
+      if (row === null) return;
+      const oldLine = m.line;
+      m.line = existing ? lineId : newLine(tree).id;
+      m.row = row;
+      dropEmptyLines(tree, [oldLine]);
+      treeBranchMenuId = null;
+      treeSelectedId = id;
+      saveTrees();
+      renderFamilyTree(id);
     }
 
     // --- Tama shell (device version) of the tree: sets the grid background to that shell's field ---
@@ -2425,11 +2530,12 @@
     }
 
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && (treeConnect || treeMoveId)) { treeConnect = null; treeMoveId = null; renderFamilyTree(); }
+      if (e.key === 'Escape' && (treeConnect || treeMoveId || treeBranchMenuId)) { treeConnect = treeMoveId = treeBranchMenuId = null; renderFamilyTree(); }
     });
 
-    // --- Layout: generations are rows, lines are columns ---
-    const TREE = { W: 150, H: 196, PAIR_GAP: 46, UNIT_GAP: 26, COL_GAP: 26, COL_MIN: 190, COL_PAD: 14, ROW_H: 300, HEADER: 46, PAD: 16 };
+    // --- Layout: a grid; branches are the columns (left to right), each Tama sits in a row slot (top to bottom).
+    // Rows line up across branches, so Tamas on different branches can share a row.
+    const TREE = { W: 150, H: 196, COL_W: 190, COL_GAP: 26, ROW_GAP: 64, HEADER: 50, BOTTOM: 56, PAD: 16, MIN_W: 320 };
 
     // A pair shares a generation; a child is one generation below its parents
     function computeGenerations(tree) {
@@ -2447,60 +2553,16 @@
     }
 
     function layoutTree(tree) {
-      const gen = computeGenerations(tree);
-      const maxGen = Math.max(0, ...Object.values(gen));
-      const order = Object.fromEntries(tree.members.map((m, i) => [m.id, i]));
       const lineIndex = Object.fromEntries(tree.lines.map((l, i) => [l.id, i]));
-
-      // Each line × generation cell holds units: a solo Tama, or a pair side by side
-      const cells = {};
-      const placed = new Set();
-      tree.members.forEach(m => {
-        if (placed.has(m.id)) return;
-        const p = m.partner && memberById(tree, m.partner);
-        const unit = p && p.line === m.line && gen[p.id] === gen[m.id] ? [m.id, p.id] : [m.id];
-        unit.forEach(id => placed.add(id));
-        const key = `${lineIndex[m.line]}|${gen[m.id]}`;
-        (cells[key] = cells[key] || []).push(unit);
-      });
-      const unitW = u => (u.length === 2 ? TREE.W * 2 + TREE.PAIR_GAP : TREE.W);
-      const cellW = units => units.reduce((s, u) => s + unitW(u), 0) + Math.max(0, units.length - 1) * TREE.UNIT_GAP;
-
-      let pos = {}, colX = [], colW = [];
-      const place = () => {
-        pos = {};
-        colW = tree.lines.map((l, i) => {
-          let w = TREE.COL_MIN;
-          for (let g = 0; g <= maxGen; g++) if (cells[`${i}|${g}`]) w = Math.max(w, cellW(cells[`${i}|${g}`]) + TREE.COL_PAD * 2);
-          return w;
-        });
-        let x = TREE.PAD;
-        colX = colW.map(w => { const cx = x; x += w + TREE.COL_GAP; return cx; });
-        Object.entries(cells).forEach(([key, units]) => {
-          const [i, g] = key.split('|').map(Number);
-          let ux = colX[i] + (colW[i] - cellW(units)) / 2;
-          const y = TREE.PAD + TREE.HEADER + g * TREE.ROW_H;
-          units.forEach(u => {
-            u.forEach((id, k) => { pos[id] = { x: ux + k * (TREE.W + TREE.PAIR_GAP), y }; });
-            ux += unitW(u) + TREE.UNIT_GAP;
-          });
-        });
-        return x - TREE.COL_GAP + TREE.PAD;
-      };
-      place();
-      // Second pass: order each cell under its parents, then place again
-      const anchor = id => {
-        const m = memberById(tree, id);
-        const ps = m.parents.filter(p => pos[p]);
-        return ps.length ? ps.reduce((s, p) => s + pos[p].x, 0) / ps.length : null;
-      };
-      Object.values(cells).forEach(units => units.sort((a, b) => {
-        const key = u => { const xs = u.map(anchor).filter(v => v !== null); return xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : 1e9 + order[u[0]]; };
-        return key(a) - key(b);
-      }));
-      const width = place();
-      const height = TREE.PAD + TREE.HEADER + maxGen * TREE.ROW_H + TREE.H + 60;
-      return { pos, colX, colW, width, height, maxGen };
+      const nRows = Math.max(1, ...tree.members.map(m => m.row + 1));
+      const colX = i => TREE.PAD + i * (TREE.COL_W + TREE.COL_GAP);
+      const rowTop = r => TREE.PAD + TREE.HEADER + r * (TREE.H + TREE.ROW_GAP);
+      const pos = {};
+      tree.members.forEach(m => { pos[m.id] = { x: colX(lineIndex[m.line]) + (TREE.COL_W - TREE.W) / 2, y: rowTop(m.row) }; });
+      const cols = tree.members.length ? tree.lines.length : 0;
+      const width = Math.max(TREE.MIN_W, TREE.PAD * 2 + cols * TREE.COL_W + Math.max(0, cols - 1) * TREE.COL_GAP);
+      const height = Math.max(260, rowTop(nRows) - TREE.ROW_GAP + TREE.BOTTOM + TREE.PAD);
+      return { pos, colX, rowTop, width, height };
     }
 
     // --- Drawing ---
@@ -2561,20 +2623,22 @@
         banner.style.display = 'none';
       }
 
-      const { pos, colX, colW, width, height } = layoutTree(tree);
+      const { pos, colX, rowTop, width, height } = layoutTree(tree);
       const stage = document.createElement('div');
       stage.className = 'tree-stage';
       stage.style.width = width + 'px';
       stage.style.height = height + 'px';
       stage.onclick = e => {
-        if (e.target === stage && (treeSelectedId || treeMoveId)) { treeSelectedId = null; treeMoveId = null; renderFamilyTree(); }
+        if ((e.target === stage || e.target.classList.contains('tree-line-column')) && (treeSelectedId || treeMoveId || treeBranchMenuId)) {
+          treeSelectedId = treeMoveId = treeBranchMenuId = null; renderFamilyTree();
+        }
       };
 
       // Branch columns with headers (rename, sort ◀ ▶, delete when empty); none while the tree is empty
       if (tree.members.length) tree.lines.forEach((line, i) => {
         const col = document.createElement('div');
         col.className = 'tree-line-column';
-        Object.assign(col.style, { left: colX[i] + 'px', width: colW[i] + 'px', height: (height - TREE.PAD * 2) + 'px', top: TREE.PAD + 'px' });
+        Object.assign(col.style, { left: colX(i) + 'px', width: TREE.COL_W + 'px', height: (height - TREE.PAD * 2) + 'px', top: TREE.PAD + 'px' });
         const header = document.createElement('div');
         header.className = 'tree-line-header';
         const group = document.createElement('div');
@@ -2595,34 +2659,38 @@
         stage.appendChild(col);
       });
 
-      // Pair links and parent → child links
+      // Pair links and parent → child links (a child always sits on a lower row than its parents)
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'tree-lines');
       svg.setAttribute('width', width);
       svg.setAttribute('height', height);
       const centerX = id => pos[id].x + TREE.W / 2;
+      // A pair's link: side to side (through the gap between branches), or straight down when both share a branch
+      const pairGeom = (aId, bId) => {
+        const [l, r] = [aId, bId].sort((a, b) => pos[a].x - pos[b].x || pos[a].y - pos[b].y);
+        if (pos[l].x === pos[r].x) {
+          const x = centerX(l), y1 = pos[l].y + TREE.H, y2 = pos[r].y;
+          return { a: l, b: r, d: `M${x} ${y1} V${y2}`, x, y: (y1 + y2) / 2, startY: y2 + TREE.H };
+        }
+        const x1 = pos[l].x + TREE.W, x2 = pos[r].x, y1 = pos[l].y + TREE.H / 2, y2 = pos[r].y + TREE.H / 2, mx = (x1 + x2) / 2;
+        return { a: l, b: r, d: `M${x1} ${y1} H${mx} V${y2} H${x2}`, x: mx, y: (y1 + y2) / 2, startY: (y1 + y2) / 2 };
+      };
       const hearts = [];
       tree.members.forEach(m => {
         if (m.partner && m.id < m.partner && pos[m.partner]) {
-          const [l, r] = [m.id, m.partner].sort((a, b) => pos[a].x - pos[b].x);
-          const y1 = pos[l].y + TREE.H / 2, y2 = pos[r].y + TREE.H / 2;
-          const x1 = pos[l].x + TREE.W, x2 = pos[r].x;
-          svgPath(svg, `M${x1} ${y1} H${(x1 + x2) / 2} V${y2} H${x2}`, 'pair');
-          hearts.push({ a: l, b: r, x: (x1 + x2) / 2, y: (y1 + y2) / 2 });
+          const g = pairGeom(m.id, m.partner);
+          svgPath(svg, g.d, 'pair');
+          hearts.push(g);
         }
         if (m.parents.length && m.parents.every(p => pos[p])) {
-          const cx = centerX(m.id), cy = pos[m.id].y;
-          const mid = cy - 34;
-          let d;
-          if (m.parents.length === 2) {
-            const px = (centerX(m.parents[0]) + centerX(m.parents[1])) / 2;
-            const py = Math.max(pos[m.parents[0]].y, pos[m.parents[1]].y) + TREE.H / 2;
-            d = `M${px} ${py} V${mid} H${cx} V${cy}`;
-          } else {
-            const p = m.parents[0];
-            d = `M${centerX(p)} ${pos[p].y + TREE.H} V${mid} H${cx} V${cy}`;
-          }
-          svgPath(svg, d, 'child');
+          // From a solo parent's bottom (or the pair's 💕, or the lower partner when they share a branch)
+          // down to the gap above the child, across, then down into the child
+          const solo = m.parents.length === 1 ? m.parents[0] : null;
+          const g = solo ? null : pairGeom(m.parents[0], m.parents[1]);
+          const sx = solo ? centerX(solo) : g.x;
+          const sy = solo ? pos[solo].y + TREE.H : g.startY;
+          const top = pos[m.id].y;
+          svgPath(svg, `M${sx} ${sy} V${top - TREE.ROW_GAP / 2} H${centerX(m.id)} V${top}`, 'child');
         }
       });
       stage.appendChild(svg);
@@ -2641,7 +2709,6 @@
         box.className = 'tree-box';
         box.style.left = pos[m.id].x + 'px';
         box.style.top = pos[m.id].y + 'px';
-        const lineI = tree.lines.findIndex(l => l.id === m.line);
 
         if (treeConnect) {
           if (m.id === treeConnect.fromId) box.classList.add('connect-source');
@@ -2651,7 +2718,7 @@
           } else box.classList.add('connect-disabled');
         } else {
           if (m.id === treeSelectedId || m.id === treeMoveId) box.classList.add('selected');
-          box.onclick = () => { treeSelectedId = treeSelectedId === m.id ? null : m.id; if (treeMoveId !== m.id) treeMoveId = null; renderFamilyTree(); };
+          box.onclick = () => { treeSelectedId = treeSelectedId === m.id ? null : m.id; if (treeMoveId !== m.id) treeMoveId = null; if (treeBranchMenuId !== m.id) treeBranchMenuId = null; renderFamilyTree(); };
         }
 
         const bg = isLabOnly(m.tama) ? DEFAULT_FIELD_IMAGE : fieldImage(m.field);
@@ -2675,26 +2742,49 @@
 
         box.appendChild(makeTreeButton('tree-edit-btn', '🖌️', 'Edit this Tama', () => openTreeDialog(m.id)));
 
-        // Action bar under the box (shown while the box is hovered or tapped)
+        // Action bar under the box (shown while the box is selected)
         if (!treeConnect) {
           const actions = document.createElement('div');
           actions.className = 'tree-actions';
           if (!m.parents.length) actions.appendChild(makeTreeButton('tree-action', '🍼', 'Make this a child of a solo Tama or a pair', () => startConnect(m.id, 'child')));
           if (!m.partner && canBreed(m)) actions.appendChild(makeTreeButton('tree-action', '🫂', 'Pair with another solo Tama', () => startConnect(m.id, 'pair')));
           if (canBreed(m)) actions.appendChild(makeTreeButton('tree-action', '🧬', 'Send to the Gene Mixer as a parent', () => sendMemberToGeneMixer(m.id)));
-          if (canMoveLine(tree, m, -1) || canMoveLine(tree, m, 1)) {
-            actions.appendChild(makeTreeButton('tree-action' + (treeMoveId === m.id ? ' active' : ''), '↔️', 'Move to another branch',
-              () => { treeMoveId = treeMoveId === m.id ? null : m.id; treeSelectedId = m.id; renderFamilyTree(); }));
+          if (canMoveRow(tree, m, -1) || canMoveRow(tree, m, 1)) {
+            actions.appendChild(makeTreeButton('tree-action' + (treeMoveId === m.id ? ' active' : ''), '↕️', 'Move up or down this branch',
+              () => { treeMoveId = treeMoveId === m.id ? null : m.id; treeBranchMenuId = null; treeSelectedId = m.id; renderFamilyTree(); }));
+          }
+          if (canChangeLine(tree, m)) {
+            actions.appendChild(makeTreeButton('tree-action' + (treeBranchMenuId === m.id ? ' active' : ''), '🔀', 'Move to a different branch',
+              () => { treeBranchMenuId = treeBranchMenuId === m.id ? null : m.id; treeMoveId = null; treeSelectedId = m.id; renderFamilyTree(); }));
           }
           actions.appendChild(makeTreeButton('tree-action', '📋', 'Duplicate this Tama into a tree', () => duplicateMember(m.id)));
           if (hasLinks(tree, m)) actions.appendChild(makeTreeButton('tree-action unlink', '✂️', 'Unlink this Tama and move it to a new branch', () => unlinkMember(m.id)));
           if (actions.children.length) box.appendChild(actions);
+
+          // 🔀 menu: every other branch, or a new one (only when this Tama shares its branch)
+          if (treeBranchMenuId === m.id) {
+            const menu = document.createElement('div');
+            menu.className = 'tree-branch-menu';
+            const label = document.createElement('div');
+            label.className = 'tree-branch-menu-label';
+            label.textContent = 'Move to branch:';
+            menu.appendChild(label);
+            tree.lines.filter(l => l.id !== m.line).forEach(l => { // greyed out when no slot there keeps it between its parents and child
+              const blocked = rowInLine(tree, m, l.id) === null;
+              menu.appendChild(makeTreeButton('tree-branch-option', l.name, blocked ? `No room in ${l.name} between its parents and its child` : `Move to ${l.name}`,
+                () => moveMemberToLine(m.id, l.id), blocked));
+            });
+            if (tree.members.some(k => k.line === m.line && k.id !== m.id)) {
+              menu.appendChild(makeTreeButton('tree-branch-option new', '➕ New branch', 'Move to a new branch', () => moveMemberToLine(m.id, 'new')));
+            }
+            box.appendChild(menu);
+          }
         }
 
-        // ◀ ▶ move arrows (after ↔️)
+        // ▲ ▼ arrows (after ↕️): move up or down the branch, swapping with a Tama already in that slot
         if (treeMoveId === m.id) {
-          box.appendChild(makeTreeButton('tree-move left', '◀', 'Move to the branch on the left', () => moveMemberLine(m.id, -1), !canMoveLine(tree, m, -1)));
-          box.appendChild(makeTreeButton('tree-move right', '▶', 'Move to the branch on the right', () => moveMemberLine(m.id, 1), !canMoveLine(tree, m, 1)));
+          box.appendChild(makeTreeButton('tree-move up', '▲', 'Move up this branch', () => moveMemberRow(m.id, -1), !canMoveRow(tree, m, -1)));
+          box.appendChild(makeTreeButton('tree-move down', '▼', 'Move down this branch', () => moveMemberRow(m.id, 1), !canMoveRow(tree, m, 1)));
         }
         stage.appendChild(box);
       });
@@ -2802,7 +2892,7 @@
       if (!tree) return;
       const member = pendingTreeMember();
       member.nickname = cleanNickname(document.getElementById('addToTreeNickname').value); // blank or spaces: none
-      member.line = tree.lines.some(l => l.id === lineId) ? lineId : newLine(tree).id; // chosen branch, or a new one
+      placeInLine(tree, member, tree.lines.some(l => l.id === lineId) ? lineId : newLine(tree).id); // chosen branch (at its end), or a new one
       tree.members.push(member);
       treeStore.selectedId = tree.id;
       resetTreeUI();
