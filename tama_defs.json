@@ -729,7 +729,7 @@
             }
           },
           "2": {
-            "tama": "fluffy_young",
+            "tama": "sprout_young",
             "method": {
               "mistakes": 0
             }
@@ -5107,7 +5107,7 @@
             }
           },
           "2": {
-            "tama": "fluffy_young",
+            "tama": "curl_young",
             "method": {
               "mistakes": 0
             }
@@ -5141,7 +5141,7 @@
             }
           },
           "2": {
-            "tama": "fluffy_young",
+            "tama": "curl_young",
             "method": {
               "mistakes": 2
             }
@@ -5175,7 +5175,7 @@
             }
           },
           "2": {
-            "tama": "fluffy_young",
+            "tama": "curl_young",
             "method": {
               "mistakes": 3
             }
@@ -5345,7 +5345,7 @@
             }
           },
           "2": {
-            "tama": "curl_young",
+            "tama": "fluffy_young",
             "method": {
               "mistakes": 0
             }
@@ -5379,7 +5379,7 @@
             }
           },
           "2": {
-            "tama": "curl_young",
+            "tama": "fluffy_young",
             "method": {
               "mistakes": 1
             }
@@ -5413,7 +5413,7 @@
             }
           },
           "2": {
-            "tama": "curl_young",
+            "tama": "fluffy_young",
             "method": {
               "mistakes": 2
             }
@@ -5447,7 +5447,7 @@
             }
           },
           "2": {
-            "tama": "curl_young",
+            "tama": "fluffy_young",
             "method": {
               "mistakes": 3
             }
