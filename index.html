@@ -5,50 +5,138 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Paradise Growth Calculator</title>
   <link rel="icon" href="images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
   <style>
+    /* ===== Paradise menu theme =====
+       Modeled on the device's own menus: a bright blue grid "screen" inside a dark bezel,
+       dark blue title bands with white pixel text, cream menu bars with navy pixel text and a
+       pink ▶ cursor, yellow ▼ arrows, yellow-framed pictures, white collection cards with an
+       orange + yellow frame when selected. */
+    :root {
+      --line: #000063;          /* sprite outline navy: text and outlines */
+      --ink: #000063;
+      --ink-soft: #4a5a9a;
+      --screen: #1f5fe8;        /* menu screen blue */
+      --screen-d: #1648c4;
+      --grid: rgba(150, 215, 255, 0.32);
+      --band: #0f2f9c;          /* title band */
+      --band-hi: #4a86ff;
+      --band-lo: #071c66;
+      --bezel: #0a0a26;         /* the black frame around the screen */
+      --cream: #fbf8da;         /* menu bars */
+      --cream-d: #e7e3bb;
+      --card: #ffffff;
+      --card-frame: #2c62de;    /* collection card border */
+      --frame-y: #eef36a;       /* yellow picture frame */
+      --sel-o: #ff9d00;         /* selected card: orange */
+      --sel-y: #ffe95a;         /* selected card: yellow */
+      --cursor: #ff4fa0;        /* pink ▶ */
+      --pink: #ff82b5; --pink-l: #ffd2ef;
+      --teal: #6ccfc9;          /* faded menu text */
+      --green: #7bdb3a; --green-l: #dcffb4; --green-d: #2f8a10;
+      --red-l: #ffc9cf; --red-d: #c42c3c;
+      --shadow: 0 4px 0 rgba(0, 0, 50, 0.45);
+      --round: 'M PLUS Rounded 1c', 'Nunito', 'Varela Round', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif;
+      --pixel: 'DotGothic16', 'M PLUS Rounded 1c', monospace;
+      --grid-bg: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+                 linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 60, 0.18));
+    }
+
     /* Global Styles */
     body {
       background-image: url(images/bg.png);
-      background-color: #000033;
-      color: white;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #14105a;
+      color: var(--ink);
+      font-family: var(--round);
       margin: 0;
       padding: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
+    button, input, select { font-family: inherit; }
+    h2, h3, h4 { font-weight: 800; }
+    /* Pixel lettering, like the device's text */
+    .main-title, .tab-btn, .panel-title, .preview-heading, .gene-heading, .pixel-btn, .modal-btn, .stage-tab,
+    .custom-select-group label, .select-trigger, .path-btn, .current-tama-title, .modal-header h2, .filter-chip,
+    .tama-name, .tree-tab, .tree-line-name, .tree-box-name, .guide-step-header, .mobile-switch-btn, .dialog-label,
+    .gene-cross, .tree-branch-menu-label, .tree-branch-option, .shell-option, .add-to-tree-summary {
+      font-family: var(--pixel); font-weight: 400; letter-spacing: 0.03em;
+    }
 
     /* Header */
-    .header { display: flex; align-items: center; gap: 25px; margin-bottom: 20px; width: 100%; max-width: 1300px; }
-    .header-text { color: #fffbbf; font-size: 1.1em; text-shadow: 1px 1px 2px black; }
-    .main-title { color: #ffb3d9; font-size: 1.5em; margin: 0 0 5px 0; text-shadow: 2px 2px 0px #000; }
+    .header { display: flex; align-items: center; gap: 25px; margin-bottom: 22px; width: 100%; max-width: 1300px; }
+    .header img { filter: drop-shadow(0 4px 0 rgba(0, 0, 99, 0.6)); }
+    .header-text {
+      color: #fff; font-size: 1.05em; font-weight: 700;
+      text-shadow: 0 2px 0 var(--line), 2px 0 0 var(--line), -2px 0 0 var(--line), 0 -2px 0 var(--line);
+    }
+    /* Yellow lettering with a navy outline, like the "NEW!" tags */
+    .main-title {
+      display: inline-block; color: var(--sel-y); font-size: 1.75em; margin: 0 0 6px 0;
+      text-shadow: 0 3px 0 var(--line), 3px 0 0 var(--line), -3px 0 0 var(--line), 0 -3px 0 var(--line),
+        2px 2px 0 var(--line), -2px 2px 0 var(--line), 2px -2px 0 var(--line), -2px -2px 0 var(--line), 0 6px 0 var(--line);
+    }
 
-    /* Page layout: tab sidebar on the left, content on the right */
-    .app-layout { display: flex; align-items: flex-start; width: 100%; max-width: 1300px; }
+    .sound-toggle { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+
+    /* Page layout: tab menu on the left, screen on the right */
+    .app-layout { display: flex; align-items: flex-start; gap: 18px; width: 100%; max-width: 1300px; }
     .tab-panels { flex: 1; min-width: 0; }
 
-    /* Tab Navigation (vertical, attached to the content's left edge) */
-    .tabs { display: flex; flex-direction: column; gap: 8px; width: 170px; flex-shrink: 0; margin-top: 20px; }
-    .tab-btn {
-      background-color: #001a4d; color: #8899cc; border: 2px solid #334488; border-right: none; text-align: left;
-      padding: 12px 14px; border-radius: 10px 0 0 10px; cursor: pointer; font-size: 1.05em; font-weight: bold; transition: all 0.2s;
+    /* Cream menu bars; the open one gets the pink ▶ cursor and a yellow ring */
+    .menu-bar, .tab-btn, .stage-tab, .mobile-switch-btn {
+      position: relative; background: var(--cream); color: var(--ink); border: 3px solid var(--line); border-radius: 14px;
+      box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s, background-color 0.12s;
     }
-    .tab-btn:hover { background-color: #002266; color: white; }
-    .tab-btn.active { background-color: #334488; color: white; border-color: #88bbff; }
+    .tab-btn.active::before, .stage-tab.active::before, .mobile-switch-btn.active::before {
+      content: '▶'; color: var(--cursor); margin-right: 6px; text-shadow: 1px 1px 0 var(--line);
+    }
+    .tab-btn:hover, .stage-tab:hover, .mobile-switch-btn:hover { background: #fffff2; transform: translateY(-1px); }
+    .tab-btn.active, .stage-tab.active, .mobile-switch-btn.active { background: #fff; box-shadow: 0 0 0 3px var(--sel-y), 0 0 0 6px var(--line), var(--shadow); }
 
-    /* Content Containers */
+    .tabs { display: flex; flex-direction: column; gap: 14px; width: 190px; flex-shrink: 0; margin-top: 18px; padding-left: 6px; }
+    .tab-btn { text-align: left; padding: 11px 10px; font-size: 1em; white-space: nowrap; }
+
+    /* The screen: blue grid inside a dark bezel */
     .tab-content {
-      display: none; width: 100%; background-color: rgba(0, 20, 60, 0.85);
-      border: 3px solid #88bbff; border-radius: 15px; padding: 20px; box-sizing: border-box; box-shadow: 0 0 15px rgba(136, 187, 255, 0.3);
+      display: none; width: 100%; color: var(--ink);
+      background-color: var(--screen); background-image: var(--grid-bg); background-size: 16px 16px, 16px 16px, 100% 100%;
+      border: 7px solid var(--bezel); border-radius: 18px; padding: 20px; box-sizing: border-box;
+      box-shadow: 0 0 0 3px #3a3a6a, 0 8px 0 3px #05051a;
     }
     .tab-content.active { display: flex; flex-direction: column; }
     .mobile-switch { display: none; } /* phone-only section switcher, shown in the phone media query */
 
-    /* Shared UI Elements */
-    .ui-card { background-color: rgba(10, 30, 80, 0.9); border: 2px solid #5577aa; border-radius: 10px; padding: 15px; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
-    .pixel-btn { background-color: #ffb3d9; color: #000; border: 3px solid white; border-radius: 5px; padding: 8px 15px; font-weight: bold; cursor: pointer; box-shadow: 2px 2px 0 #000; transition: transform 0.1s; }
-    .pixel-btn:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0 #000; }
+    /* Panels: cream cards topped by a dark blue title band */
+    .ui-card {
+      --pad: 15px;
+      background-color: var(--cream); border: 3px solid var(--line); border-radius: 14px; padding: var(--pad);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .panel-title, .preview-heading, .gene-heading {
+      display: flex; align-items: center; gap: 8px; align-self: stretch;
+      margin: calc(-1 * var(--pad, 15px)) calc(-1 * var(--pad, 15px)) 12px; padding: 7px 14px 6px;
+      background: linear-gradient(var(--band-hi) 0 3px, var(--band) 3px calc(100% - 3px), var(--band-lo) calc(100% - 3px));
+      color: #fff; font-size: 1.15em; text-transform: uppercase; text-shadow: 2px 2px 0 var(--band-lo);
+      border-bottom: 3px solid var(--line);
+    }
+
+    /* Buttons: cream menu bars; the main action is yellow */
+    .modal-btn, .pixel-btn {
+      padding: 7px 14px; border-radius: 12px; background-color: var(--cream); color: var(--ink);
+      border: 3px solid var(--line); cursor: pointer; font-size: 0.95em; box-shadow: var(--shadow);
+      transition: transform 0.08s, box-shadow 0.08s, background-color 0.12s;
+    }
+    .pixel-btn { background-color: var(--sel-y); }
+    .modal-btn:hover { background-color: #fffff2; }
+    .pixel-btn:hover { background-color: #fff27f; }
+    .modal-btn:active, .pixel-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 50, 0.45); }
+    .modal-btn.close { background-color: var(--red-l); }
+    .modal-btn.close:hover { background-color: #ffb3bb; }
+    .modal-btn:disabled, .pixel-btn:disabled { color: var(--teal); cursor: default; transform: none; box-shadow: var(--shadow); }
 
     /* --- TAB 1: STEP-BY-STEP LAYOUT --- */
     .step-by-step-container { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
@@ -64,16 +152,16 @@
       .left-column, .right-column { display: contents; }
       .selector-panel { grid-area: selector; }
       .paths-panel { grid-area: paths; align-self: stretch; }
-      .visuals-panel { grid-area: preview; align-self: stretch; justify-content: center; }
+      .visuals-panel { grid-area: preview; align-self: stretch; justify-content: flex-start; }
       .controls-panel { grid-area: stage; }
 
       /* Condensed selector so Selector + Paths line up with the Preview's height */
-      .selector-panel, .paths-panel { padding: 12px; }
+      .selector-panel, .paths-panel { --pad: 12px; }
       .selector-panel { gap: 0; }
       .selector-panel h3, .paths-panel h3 { margin-bottom: 8px; font-size: 1.05em; }
       .selector-panel .custom-select-group { gap: 3px; margin-bottom: 8px; }
       .selector-panel .custom-select-group:last-child { margin-bottom: 0; }
-      .selector-panel .custom-select-group label { font-size: 0.82em; }
+      .selector-panel .custom-select-group label { font-size: 0.85em; }
       .selector-panel .select-trigger { padding: 6px 10px; }
       .selector-panel .help-text { margin: 0; font-size: 0.68em; }
       .paths-panel .path-btn { padding: 6px 10px; }
@@ -88,67 +176,77 @@
     .controls-panel { box-sizing: border-box; display: flex; flex-direction: column; gap: 15px; }
 
     .custom-select-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-    .custom-select-group label { font-size: 0.9em; color: #88bbff; }
-    
+    .custom-select-group label { font-size: 0.9em; color: var(--ink); }
+
+    /* Pickers: white boxes with the device's yellow ▼ */
     .select-trigger {
-      padding: 8px 10px; border-radius: 5px; background-color: #112244; color: white; 
-      border: 1px solid #5577aa; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-      transition: background 0.2s;
+      padding: 8px 10px; border-radius: 10px; background-color: var(--card); color: var(--ink);
+      border: 3px solid var(--line); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      transition: background 0.12s;
     }
-    .select-trigger:hover { background-color: #1a3366; border-color: #88bbff; }
-    .select-trigger::after { content: '▼'; font-size: 0.8em; color: #88bbff; }
+    .select-trigger:hover { background-color: #eef6ff; }
+    .select-trigger::after {
+      content: '▼'; flex-shrink: 0; font-size: 1em; color: var(--sel-y);
+      text-shadow: 1px 0 0 var(--line), -1px 0 0 var(--line), 0 1px 0 var(--line), 0 -1px 0 var(--line), 0 2px 0 var(--line);
+    }
 
-    .help-text { font-size: 0.75em; color: #8899cc; margin-top: -5px; margin-bottom: 10px; }
-    .reset-default-btn { width: 100%; margin-top: 6px; padding: 6px 10px; font-size: 0.85em; }
+    .help-text { font-size: 0.75em; color: var(--ink-soft); margin-top: -5px; margin-bottom: 10px; }
+    .reset-default-btn { width: 100%; margin-top: 6px; padding: 6px 10px; font-size: 0.9em; }
 
-    /* Paths Buttons */
-    .paths-container { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; }
+    /* Paths: the field picture; the chosen one gets the yellow picture frame */
+    .paths-container { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
     .path-btn {
-      color: #e6ecff; padding: 8px 12px; text-align: center; text-shadow: 0 1px 3px #000, 0 0 2px #000;
-      border: 2px solid #555; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; font-size: 0.9em;
+      color: #fff; padding: 8px 12px; text-align: center;
+      text-shadow: 0 2px 0 var(--line), 1px 0 0 var(--line), -1px 0 0 var(--line), 0 -1px 0 var(--line);
+      border: 3px solid var(--line); border-radius: 6px; cursor: pointer; flex: 1; font-size: 0.95em;
       --path-field: url('images/fields/default.png');
-      background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), var(--path-field) center / cover, #222;
-      image-rendering: pixelated;
+      background: linear-gradient(rgba(0, 0, 99, 0.35), rgba(0, 0, 99, 0.35)), var(--path-field) center / cover, #335;
+      image-rendering: pixelated; box-shadow: var(--shadow);
     }
-    /* the field shows through more on hover, fully when selected */
-    .path-btn:hover { background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), var(--path-field) center / cover, #222; color: #fff; }
-    .path-btn.active { background: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15)), var(--path-field) center / cover, #222; color: #fff; border-color: #fff; box-shadow: 0 0 0 2px #ffb3d9; }
+    .path-btn:hover { background: linear-gradient(rgba(0, 0, 99, 0.15), rgba(0, 0, 99, 0.15)), var(--path-field) center / cover, #335; }
+    .path-btn.active {
+      background: var(--path-field) center / cover, #335; color: #fff;
+      border-color: var(--frame-y); box-shadow: 0 0 0 3px var(--line), var(--shadow);
+    }
 
     /* Stage Tabs */
-    .stage-tabs { display: flex; gap: 5px; margin-bottom: 15px; }
-    .stage-tab { flex: 1; background-color: #222; color: #888; padding: 8px 5px; text-align: center; border: 2px solid #555; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9em;}
-    .stage-tab:hover { background-color: #333; color: #ccc; }
-    .stage-tab.active { background-color: #44aa44; color: white; border-color: #88ff88; }
-    #tab-adult.active { background-color: #aa44aa; border-color: #ff88ff; }
+    .stage-tabs { display: flex; gap: 10px; margin-bottom: 15px; padding: 3px; }
+    .stage-tab { flex: 1; padding: 8px 5px; text-align: center; font-size: 1em; }
 
+    /* Requirements: a white item card */
     .requirements-box {
-      background-color: rgba(0, 10, 30, 0.9); border: 2px solid #44aa44; padding: 12px; border-radius: 8px;
-      min-height: 100px; color: #e8f0ff; font-size: 0.95em; box-shadow: inset 0 0 10px rgba(68, 170, 68, 0.2);
+      background-color: var(--card); border: 3px solid var(--line); padding: 12px 14px; border-radius: 12px;
+      min-height: 100px; color: var(--ink); font-size: 0.95em;
     }
-    .guide-step-header { font-size: 0.8em; font-weight: bold; color: #88ff88; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .guide-step-header {
+      display: inline-block; font-size: 0.85em; color: #fff; text-transform: uppercase;
+      margin-bottom: 8px; padding: 3px 12px; border-radius: 6px; text-shadow: 1px 1px 0 var(--band-lo);
+      background: linear-gradient(var(--band-hi) 0 2px, var(--band) 2px calc(100% - 2px), var(--band-lo) calc(100% - 2px));
+      border: 2px solid var(--line);
+    }
     .guide-instruction { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; line-height: 1.35; }
-    .guide-instruction b { color: #ffb3d9; }
-    .guide-tip { font-size: 0.8em; color: #8899cc; margin-bottom: 8px; }
-    .guide-next { font-size: 0.9em; color: #fffbbf; border-top: 1px dashed #44aa44; padding-top: 8px; }
-    .guide-error { color: #ff8888; }
+    .guide-instruction b { color: #e0337f; }
+    .guide-tip { font-size: 0.8em; color: var(--ink-soft); margin-bottom: 8px; }
+    .guide-next { font-size: 0.9em; color: var(--ink); font-weight: 700; border-top: 2px dashed rgba(0, 0, 99, 0.3); padding-top: 8px; }
+    .guide-error { color: var(--red-d); }
     .guide-secret {
-      font-size: 0.85em; color: #fff; background: linear-gradient(90deg, rgba(170, 68, 170, 0.55), rgba(170, 68, 170, 0.15));
-      border: 1px solid #ff88ff; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;
+      font-size: 0.85em; color: var(--ink); background: linear-gradient(90deg, #d6d2ff, #f3f1ff);
+      border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 10px;
     }
-    .guide-secret { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
-    .guide-secret b { color: #fff; }
+    .guide-secret { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .guide-secret b { color: var(--ink); }
     .guide-secret-shell { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
     .guide-foods { margin-bottom: 8px; }
-    .guide-foods-title { font-size: 0.8em; color: #88bbff; margin-bottom: 5px; }
-    .guide-foods-title b { color: #ffb3d9; }
-    .guide-foods-note { color: #8899cc; }
+    .guide-foods-title { font-size: 0.8em; color: var(--ink); font-weight: 700; margin-bottom: 5px; }
+    .guide-foods-title b { color: #e0337f; }
+    .guide-foods-note { color: var(--ink-soft); }
     .food-list { display: flex; flex-wrap: wrap; gap: 5px; }
     .food-chip {
-      display: flex; align-items: center; gap: 4px; padding: 2px 7px 2px 3px; min-height: 28px; box-sizing: border-box;
-      background: #112244; border: 1px solid #5577aa; border-radius: 6px; font-size: 0.8em;
+      display: flex; align-items: center; gap: 4px; padding: 2px 9px 2px 3px; min-height: 28px; box-sizing: border-box;
+      background: var(--cream); border: 2px solid var(--line); border-radius: 8px; font-size: 0.8em; font-weight: 700;
     }
     .food-chip img { width: 24px; height: 24px; image-rendering: pixelated; }
-    .food-points { font-weight: bold; color: #88ff88; }
+    .food-points { font-weight: 800; color: var(--green-d); }
 
     /* Pixel icons: single 16x16 images, scaled up crisply */
     .icon-sprite {
@@ -159,27 +257,24 @@
     .icon-fallback {
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
       min-width: 32px; height: 32px; padding: 0 4px; box-sizing: border-box;
-      background: #334488; border: 1px solid #88bbff; border-radius: 6px; font-size: 0.65em; font-weight: bold; color: #fff;
+      background: var(--cream); border: 2px solid var(--line); border-radius: 8px; font-size: 0.65em; font-weight: 800; color: var(--ink);
     }
     .icon-fallback.sm { min-width: 24px; height: 24px; }
 
     /* Visuals Panel */
-    /* Full-width preview section under the selector, paths and stage sections */
     .visuals-panel { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; }
-    .preview-heading { margin: 0 0 10px 0; align-self: stretch; color: #88bbff; border-bottom: 2px solid #5577aa; padding-bottom: 5px; }
-    .image-stack { display: flex; flex-direction: row; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: center; }
+    .image-stack { display: flex; flex-direction: row; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: center; margin: auto 0; }
     .image-stack > .preview-header { flex-basis: 100%; }
     .preview-header { display: flex; flex-direction: column; align-items: center; gap: 5px; }
     #debugPanel { box-sizing: border-box; max-width: 260px; margin-left: auto; margin-right: auto; }
-    
-    .current-tama-title {
-      color: #88bbff; font-size: 1.2em; font-weight: bold; text-align: center; 
-      margin-bottom: 5px; text-shadow: 1px 1px 2px black;
-    }
 
+    .current-tama-title { color: var(--ink); font-size: 1.25em; text-align: center; margin-bottom: 5px; }
+
+    /* Pictures: yellow frame with a navy edge, like the device's picture panels */
     .sprite-container {
-      background-color: #111; background-size: cover; background-position: center;
-      width: 260px; height: 260px; border-radius: 10px; border: 3px solid #fff; overflow: hidden; transition: background-image 0.3s ease;
+      background-color: #223; background-size: cover; background-position: center;
+      width: 260px; height: 260px; border-radius: 6px; border: 5px solid var(--frame-y); overflow: hidden;
+      box-shadow: 0 0 0 3px var(--line), 0 6px 0 3px rgba(0, 0, 50, 0.45); transition: background-image 0.3s ease;
     }
     .sprite-container.cell-bg { background-image: url(images/cell/bg.png); background-color: #225588; position: relative; }
 
@@ -193,9 +288,9 @@
     .sprite-grid img { grid-column: 1; grid-row: 1; pointer-events: none; }
     .base-transform { transform: translate(50%, 95%); }
 
-    /* --- DEBUG PANEL --- */
+    /* --- DEBUG PANEL (developer tool, left plain) --- */
     #debugPanel {
-      background: rgba(0, 0, 0, 0.9); border: 2px solid #ff4444; border-radius: 8px;
+      background: rgba(0, 0, 0, 0.9); border: 2px solid #ff4444; border-radius: 8px; color: #fff;
       padding: 10px; margin-bottom: 10px; width: 260px; display: none;
       font-size: 0.85em; box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
     }
@@ -223,74 +318,87 @@
     }
     .gene-parents { display: contents; }
     .gene-parent { min-width: 0; display: flex; flex-direction: column; }
-    .gene-results-panel { grid-column: 1 / -1; min-width: 0; }
-    .gene-cross { align-self: center; font-size: 2em; font-weight: bold; color: #ffb3d9; text-shadow: 2px 2px 0 #000; }
-    .gene-heading { margin: 0 0 10px 0; color: #ffb3d9; border-bottom: 2px solid #5577aa; padding-bottom: 5px; font-size: 1.1em; display: flex; align-items: center; gap: 8px; }
+    .gene-results-panel { grid-column: 1 / -1; min-width: 0; display: flex; flex-direction: column; }
+    .gene-cross {
+      align-self: center; font-size: 2.4em; color: var(--sel-y);
+      text-shadow: 0 3px 0 var(--line), 3px 0 0 var(--line), -3px 0 0 var(--line), 0 -3px 0 var(--line),
+        2px 2px 0 var(--line), -2px 2px 0 var(--line), 2px -2px 0 var(--line), -2px -2px 0 var(--line), 0 5px 0 var(--line);
+    }
     .gene-toolbar { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-bottom: -8px; }
-    .gene-toolbar .pixel-btn:disabled { opacity: 0.4; cursor: default; }
     .gene-clear-one {
-      margin-left: auto; padding: 1px 7px; border-radius: 5px; cursor: pointer; font-size: 0.75em;
-      background: #334488; color: #fff; border: 1px solid #5577aa;
+      margin-left: auto; padding: 2px 9px; border-radius: 8px; cursor: pointer; font-size: 0.65em; font-family: var(--pixel);
+      background: var(--cream); color: var(--ink); border: 2px solid var(--line); text-shadow: none; text-transform: none;
     }
-    .gene-clear-one:hover { background: #aa3344; border-color: #ff5566; }
+    .gene-clear-one:hover { background: var(--red-l); }
     .gene-parent-preview { display: flex; justify-content: center; margin-bottom: 12px; }
-    .gene-passes { font-size: 0.8em; color: #c8d4ff; margin-top: 2px; }
-    .gene-passes b { color: #fff; }
+    .gene-passes { font-size: 0.8em; color: var(--ink-soft); margin-top: 2px; }
+    .gene-passes b { color: var(--ink); }
     .gene-results-help { margin: -4px 0 12px 0; }
-    .gene-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .gene-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; padding: 4px; }
+    /* Babies: white collection cards with a blue frame */
     .gene-result {
-      background: #112244; border: 2px solid #5577aa; border-radius: 10px; padding: 10px;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      background: var(--card); border: 4px solid var(--card-frame); border-radius: 12px; padding: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: 0 0 0 3px var(--line), var(--shadow);
     }
-    .gene-result-info { font-size: 0.82em; color: #c8d4ff; align-self: stretch; display: flex; flex-direction: column; gap: 3px; }
-    .gene-result-info b { color: #fff; }
-    .gene-from { color: #8899cc; }
+    .gene-result:hover { border-color: var(--sel-o); box-shadow: 0 0 0 3px var(--sel-y), 0 0 0 6px var(--line), var(--shadow); }
+    .gene-result-info { font-size: 0.82em; color: var(--ink-soft); align-self: stretch; display: flex; flex-direction: column; gap: 3px; }
+    .gene-result-info b { color: var(--ink); }
+    .gene-from { color: var(--ink-soft); }
     .gene-use-btn { width: 100%; font-size: 0.85em; padding: 6px 10px; }
-    .gene-placeholder { color: #8899cc; font-style: italic; padding: 10px 0; }
+    .gene-placeholder { color: var(--ink-soft); font-style: italic; padding: 10px 0; }
     .color-swatch {
-      display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; border: 1px solid #fff; vertical-align: -1px;
+      display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; border: 2px solid var(--line); vertical-align: -2px;
     }
 
     /* Small layered sprite (same 260px layout as the main preview, shrunk) */
     .mini-preview {
       width: 260px; height: 260px; zoom: 0.6; flex-shrink: 0;
-      background-color: #1a2a5a; background-size: cover; background-position: center;
-      border: 3px solid #fff; border-radius: 10px; overflow: hidden;
+      background-color: #dff1ff; background-size: cover; background-position: center;
+      border: 8px solid var(--frame-y); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 5px var(--line);
     }
-    .mini-preview.gene-empty { display: flex; align-items: center; justify-content: center; color: #8899cc; font-size: 1.5em; font-style: italic; }
-    .gene-result .mini-preview { background: radial-gradient(circle at 50% 60%, #2a4a8a, #13204a); }
+    .mini-preview.gene-empty { display: flex; align-items: center; justify-content: center; color: var(--ink-soft); font-size: 1.5em; font-style: italic; }
+    .gene-result .mini-preview {
+      background-color: #eaf5ff; background-image: linear-gradient(rgba(44, 98, 222, 0.12) 2px, transparent 2px), linear-gradient(90deg, rgba(44, 98, 222, 0.12) 2px, transparent 2px);
+      background-size: 26px 26px; border-color: var(--card-frame); box-shadow: none;
+    }
+
     /* --- FAMILY TREE --- */
     .family-tree-container { display: flex; flex-direction: column; gap: 12px; }
-    .tree-tabs-bar { display: flex; gap: 8px; align-items: center; border-bottom: 2px solid #334488; padding-bottom: 8px; }
-    .tree-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; }
+    .tree-tabs-bar { display: flex; gap: 8px; align-items: center; border-bottom: 3px solid var(--line); padding-bottom: 8px; }
+    .tree-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; padding-top: 4px; }
     .tree-tab {
-      flex-shrink: 0; padding: 7px 14px; border-radius: 8px 8px 0 0; border: 2px solid #334488; border-bottom: none;
-      background: #001a4d; color: #8899cc; font-weight: bold; font-family: inherit; cursor: pointer; white-space: nowrap;
+      flex-shrink: 0; padding: 7px 16px; border-radius: 12px 12px 0 0; border: 3px solid var(--line); border-bottom: none;
+      background: var(--cream-d); color: var(--ink-soft); cursor: pointer; white-space: nowrap;
     }
-    .tree-tab:hover { background: #002266; color: #fff; }
-    .tree-tab.active { background: #334488; color: #fff; border-color: #88bbff; }
+    .tree-tab:hover { background: var(--cream); color: var(--ink); }
+    .tree-tab.active { background: #fff; color: var(--ink); box-shadow: inset 0 4px 0 var(--sel-y); }
+    .tree-tab.active::before { content: '▶ '; color: var(--cursor); }
     .tree-count {
-      display: inline-block; margin-left: 7px; min-width: 18px; padding: 0 5px; border-radius: 9px;
-      background: rgba(255, 255, 255, 0.15); font-size: 0.8em; text-align: center;
+      display: inline-block; margin-left: 7px; min-width: 18px; padding: 0 6px; border-radius: 6px;
+      background: rgba(0, 0, 99, 0.12); font-size: 0.8em; text-align: center;
     }
-    .tree-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background-color: #112244; padding: 10px; border-radius: 8px; }
+    .tree-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border-radius: 12px;
+      background-color: var(--cream); border: 3px solid var(--line); box-shadow: var(--shadow);
+    }
     .tree-toolbar-spacer { flex: 1; }
     .tree-connect-banner {
-      display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px;
-      background: rgba(68, 170, 68, 0.25); border: 1px solid #88ff88; color: #fff; font-size: 0.9em;
+      display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px;
+      background: var(--green-l); border: 3px solid var(--line); color: var(--ink); font-size: 0.9em; font-weight: 700;
     }
-    .tree-connect-banner b { color: #88ff88; }
+    .tree-connect-banner b { color: var(--green-d); }
     .tree-canvas {
-      position: relative; min-height: 420px; max-height: 75vh; overflow: auto; border: 2px dashed #5577aa; border-radius: 8px;
-      background-color: #0a0a1a; background-size: 20px 20px;
-      background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+      position: relative; min-height: 420px; max-height: 75vh; overflow: auto;
+      border: 5px solid var(--frame-y); border-radius: 8px; box-shadow: 0 0 0 3px var(--line);
+      background-color: var(--screen-d); background-size: 16px 16px;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
     }
-    /* Shell chosen: its field behind a darkened grid, so boxes and lines stay readable */
+    /* Shell chosen: its field behind a softened grid, so boxes and lines stay readable */
     .tree-canvas.has-shell {
       background-image:
-        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
-        linear-gradient(rgba(5, 10, 35, 0.55), rgba(5, 10, 35, 0.55)), var(--tree-field);
-      background-size: 20px 20px, 20px 20px, cover, cover;
+        linear-gradient(rgba(255,255,255,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.12) 1px, transparent 1px),
+        linear-gradient(rgba(0, 0, 60, 0.35), rgba(0, 0, 60, 0.35)), var(--tree-field);
+      background-size: 16px 16px, 16px 16px, cover, cover;
       background-position: 0 0, 0 0, center, center;
       image-rendering: pixelated;
     }
@@ -299,34 +407,37 @@
     .shell-picker { position: relative; }
     .shell-picker-btn { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; }
     .shell-picker-btn img { width: 18px; height: 18px; object-fit: contain; } /* no taller than the other toolbar buttons */
-    .shell-option img { width: 28px; height: 28px; object-fit: contain; border-radius: 4px; }
+    .shell-option img { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; }
     .shell-none-icon { width: 18px; text-align: center; font-size: 1em; line-height: 18px; }
     .shell-menu {
-      display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; min-width: 200px; padding: 6px;
-      background: #001a4d; border: 2px solid #88bbff; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; min-width: 200px; padding: 6px;
+      background: var(--cream); border: 3px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
       flex-direction: column; gap: 3px;
     }
     .shell-menu.open { display: flex; }
     .shell-option {
-      display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; border: 1px solid transparent;
-      background: transparent; color: #fff; font-family: inherit; font-weight: bold; font-size: 0.85em; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 2px solid transparent;
+      background: transparent; color: var(--ink); font-size: 0.9em; cursor: pointer; text-align: left;
     }
-    .shell-option:hover { background: #1a3366; }
-    .shell-option.active { border-color: #ffb3d9; background: #2a2a5a; }
+    .shell-option:hover { background: #fff; }
+    .shell-option.active { background: #fff; border-color: var(--line); }
+    .shell-option.active::before { content: '▶'; color: var(--cursor); }
     .tree-empty {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(90%, 420px);
-      text-align: center; color: #8899cc; line-height: 1.6; pointer-events: none;
+      text-align: center; color: var(--ink); line-height: 1.6; pointer-events: none; font-weight: 700;
+      background: var(--cream); border: 3px solid var(--line); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow);
     }
-    .tree-empty b { color: #ffb3d9; }
+    .tree-empty b { color: #e0337f; }
     .tree-stage { position: relative; margin: 0 auto; }
-    .tree-lines { position: absolute; inset: 0; pointer-events: none; }
-    .tree-lines path { fill: none; stroke: #88bbff; stroke-width: 3; stroke-linejoin: round; }
-    .tree-lines path.pair { stroke: #ff88c8; stroke-width: 4; }
+    /* White lines with a navy outline, readable over the grid and field backgrounds alike */
+    .tree-lines { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 1px var(--line)) drop-shadow(0 0 1px var(--line)) drop-shadow(0 2px 0 var(--line)); }
+    .tree-lines path { fill: none; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+    .tree-lines path.pair { stroke: var(--pink); stroke-width: 5; }
 
     /* Lineage columns */
     .tree-line-column {
-      position: absolute; box-sizing: border-box; border-radius: 10px;
-      background: rgba(136, 187, 255, 0.04); border: 1px dashed rgba(136, 187, 255, 0.25);
+      position: absolute; box-sizing: border-box; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.10); border: 2px dashed rgba(255, 255, 255, 0.4);
     }
     .tree-line-header {
       display: flex; justify-content: center; padding: 6px; position: relative; z-index: 2;
@@ -334,91 +445,95 @@
     /* 🔀 branch menu under a box's action bar */
     .tree-branch-menu {
       position: absolute; top: calc(100% + 48px); left: 50%; transform: translateX(-50%); z-index: 5;
-      display: flex; flex-direction: column; gap: 3px; min-width: 160px; max-height: 220px; overflow-y: auto; padding: 6px;
-      background: #001a4d; border: 2px solid #88bbff; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; gap: 4px; min-width: 160px; max-height: 220px; overflow-y: auto; padding: 6px;
+      background: var(--cream); border: 3px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
     }
-    .tree-branch-menu-label { color: #ffb3d9; font-size: 0.75em; font-weight: bold; padding: 0 4px 2px; }
+    .tree-branch-menu-label { color: var(--ink-soft); font-size: 0.8em; padding: 0 4px 2px; }
     .tree-branch-option {
-      padding: 5px 8px; border-radius: 6px; border: 1px solid #5577aa; background: #1a2a5a; color: #fff; cursor: pointer;
-      font-family: inherit; font-weight: bold; font-size: 0.8em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      padding: 5px 10px; border-radius: 8px; border: 2px solid var(--line); background: #fff; color: var(--ink); cursor: pointer;
+      font-size: 0.85em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .tree-branch-option:hover { background: #44aa44; border-color: #88ff88; }
+    .tree-branch-option:hover { background: var(--green-l); }
     .tree-branch-option.new { border-style: dashed; }
-    .tree-branch-option:disabled { opacity: 0.4; cursor: default; background: #1a2a5a; border-color: #5577aa; }
-    /* ◀ name ▶ ✕ kept together in one pill so they never drift apart */
+    .tree-branch-option:disabled { color: var(--teal); cursor: default; background: #fff; }
+    /* ◀ name ▶ ✕ kept together in one bar so they never drift apart */
     .tree-line-group {
       display: inline-flex; align-items: center; gap: 2px; flex-wrap: nowrap; white-space: nowrap;
-      background: #0d1a40; border: 1px solid #334488; border-radius: 8px; padding: 2px; max-width: 100%;
+      background: var(--cream); border: 2px solid var(--line); border-radius: 10px; padding: 2px; max-width: 100%; box-shadow: var(--shadow);
     }
     .tree-line-name {
-      background: #1a2a5a; color: #fff; border: 1px solid #5577aa; border-radius: 6px; padding: 4px 10px;
-      font-weight: bold; font-size: 0.8em; font-family: inherit; cursor: pointer; max-width: 120px; min-width: 0;
+      background: #fff; color: var(--ink); border: 2px solid var(--line); border-radius: 8px; padding: 3px 10px;
+      font-size: 0.85em; cursor: pointer; max-width: 120px; min-width: 0;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .tree-line-move, .tree-line-delete {
-      width: 24px; height: 24px; padding: 0; border-radius: 6px; cursor: pointer; font-size: 0.7em;
-      background: #334488; color: #fff; border: 1px solid #88bbff; flex-shrink: 0;
+      width: 24px; height: 24px; padding: 0; border-radius: 6px; cursor: pointer; font-size: 0.65em;
+      background: var(--sel-y); color: var(--ink); border: 2px solid var(--line); flex-shrink: 0;
     }
-    .tree-line-delete { background: #aa3344; border-color: #ff5566; }
-    .tree-line-move:disabled { opacity: 0.3; cursor: default; }
+    .tree-line-delete { background: var(--red-l); }
+    .tree-line-move:disabled { background: var(--cream-d); color: var(--teal); cursor: default; }
 
+    /* Tamas: white collection cards; the selected one gets the orange + yellow frame */
     .tree-box {
       position: absolute; width: 150px; height: 196px; box-sizing: border-box; padding: 10px 8px 8px; z-index: 1;
-      background: #112244; border: 2px solid #5577aa; border-radius: 10px; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+      background: var(--card); border: 4px solid var(--card-frame); border-radius: 12px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 0 0 3px var(--line), var(--shadow);
     }
-    .tree-box:hover, .tree-box.selected { border-color: #ffb3d9; z-index: 3; }
+    .tree-box:hover { z-index: 3; border-color: #5b8bff; }
+    .tree-box.selected { z-index: 3; border-color: var(--sel-o); box-shadow: 0 0 0 3px var(--sel-y), 0 0 0 6px var(--line), var(--shadow); }
 
     /* Action bar under a box: only while hovered or tapped */
     .tree-actions {
-      position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-      display: none; gap: 5px; padding: 4px; border-radius: 8px; background: #001a4d; border: 1px solid #88bbff;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.6); white-space: nowrap;
+      position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+      display: none; gap: 5px; padding: 4px; border-radius: 12px; background: var(--cream); border: 3px solid var(--line);
+      box-shadow: var(--shadow); white-space: nowrap;
     }
     .tree-box.selected .tree-actions { display: flex; } /* only on the selected Tama, like the edit button */
     .tree-action {
-      min-width: 36px; height: 30px; padding: 0 6px; border-radius: 6px; cursor: pointer; font-size: 0.95em;
-      background: #334488; color: #fff; border: 1px solid #5577aa;
+      min-width: 36px; height: 30px; padding: 0 6px; border-radius: 8px; cursor: pointer; font-size: 0.95em;
+      background: #fff; color: var(--ink); border: 2px solid var(--line);
     }
-    .tree-action:hover, .tree-action.active { background: #44aa44; border-color: #88ff88; }
-    .tree-action.unlink:hover { background: #aa3344; border-color: #ff5566; }
+    .tree-action:hover, .tree-action.active { background: var(--green-l); }
+    .tree-action.unlink:hover { background: var(--red-l); }
 
-    /* ◀ ▶ move arrows at the box sides (after ↔️) */
+    /* ▲ ▼ move arrows at the box side (after ↕️): yellow like the device's scroll arrows */
     .tree-move {
-      position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 44px; padding: 0; border-radius: 8px;
-      background: #44aa44; color: #fff; border: 2px solid #88ff88; cursor: pointer; font-size: 0.8em; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 40px; padding: 0; border-radius: 8px;
+      background: var(--sel-y); color: var(--ink); border: 3px solid var(--line); cursor: pointer; font-size: 0.8em; box-shadow: var(--shadow);
     }
-    .tree-move.up { right: -18px; top: 30%; }
-    .tree-move.down { right: -18px; top: 70%; }
-    .tree-move:disabled { opacity: 0.25; cursor: default; }
+    .tree-move.up { right: -20px; top: 30%; }
+    .tree-move.down { right: -20px; top: 70%; }
+    .tree-move:disabled { background: var(--cream-d); color: var(--teal); cursor: default; }
 
     /* 💕 between partners */
     .tree-heart {
       position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; z-index: 2;
-      background: #2a1030; border: 2px solid #ff88c8; cursor: pointer; font-size: 1em; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      background: #fff; border: 3px solid var(--line); cursor: pointer; font-size: 1em; box-shadow: var(--shadow);
     }
-    .tree-heart:hover { background: #ff88c8; transform: translate(-50%, -50%) scale(1.1); }
-    .tree-box .tree-sprite { zoom: 0.46; border-width: 4px; }
-    .tree-box-name { font-size: 0.85em; font-weight: bold; color: #fff; text-align: center; line-height: 1.15; }
-    .tree-box-sub { font-size: 0.7em; color: #8899cc; text-align: center; }
-    .tree-box-species { font-size: 0.72em; font-weight: bold; color: #c8d4ff; text-align: center; line-height: 1.1; margin-top: -2px; }
+    .tree-heart:hover { background: var(--pink-l); transform: translate(-50%, -50%) scale(1.1); }
+    .tree-box .tree-sprite { zoom: 0.46; border-width: 8px; border-color: var(--frame-y); box-shadow: 0 0 0 5px var(--line); }
+    .tree-box-name { font-size: 0.9em; color: var(--ink); text-align: center; line-height: 1.15; }
+    .tree-box-sub { font-size: 0.7em; color: var(--ink-soft); text-align: center; }
+    .tree-box-species { font-size: 0.72em; font-weight: 800; color: var(--ink-soft); text-align: center; line-height: 1.1; margin-top: -2px; }
     .tree-edit-btn {
-      position: absolute; top: -10px; left: -10px; width: 30px; height: 30px; border-radius: 50%; padding: 0;
-      background: #ffb3d9; border: 2px solid #fff; cursor: pointer; font-size: 0.9em; box-shadow: 1px 1px 0 #000;
+      position: absolute; top: -14px; left: -14px; width: 32px; height: 32px; border-radius: 50%; padding: 0;
+      background: var(--sel-y); border: 3px solid var(--line); cursor: pointer; font-size: 0.9em; box-shadow: var(--shadow);
       display: none; /* only on the selected Tama */
     }
     .tree-box.selected .tree-edit-btn { display: block; }
-    .tree-box.connect-source { border-color: #88ff88; box-shadow: 0 0 0 3px rgba(136,255,136,0.4); }
-    .tree-box.connect-target { border-color: #88ff88; cursor: pointer; animation: treePulse 1.2s ease-in-out infinite; }
-    .tree-box.connect-target:hover { background: #1f3f2a; }
+    .tree-box.connect-source { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-l), 0 0 0 6px var(--line), var(--shadow); }
+    .tree-box.connect-target { cursor: pointer; animation: treePulse 1.2s ease-in-out infinite; }
+    .tree-box.connect-target:hover { background: var(--green-l); }
     .tree-box.connect-disabled { opacity: 0.4; }
-    @keyframes treePulse { 50% { box-shadow: 0 0 0 4px rgba(136,255,136,0.35); } }
-    .tree-save-note { font-size: 0.75em; color: #8899cc; text-align: right; }
+    @keyframes treePulse { 50% { box-shadow: 0 0 0 3px var(--green), 0 0 0 6px var(--line), var(--shadow); } }
+    .tree-save-note {
+      font-size: 0.75em; color: #fff; text-align: right; font-weight: 700; text-shadow: 1px 1px 0 var(--line);
+    }
 
-    /* Dialogs (Add/Edit Tama, Add to Tree) */
+    /* Dialogs (Add/Edit Tama, Add to Tree, confirmations): a cream panel with a title band */
     .dialog-content {
-      background-color: #001a4d; border: 3px solid #88bbff; border-radius: 15px; width: 92%; max-width: 620px; max-height: 92vh;
-      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 20px rgba(136, 187, 255, 0.5);
+      background-color: var(--cream); border: 4px solid var(--line); border-radius: 16px; width: 92%; max-width: 620px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 5px var(--bezel), 0 10px 0 5px #05051a; color: var(--ink);
     }
     .dialog-content.small { max-width: 440px; }
     .dialog-body { padding: 15px; display: flex; flex-wrap: wrap; gap: 15px; overflow-y: auto; }
@@ -426,122 +541,119 @@
     .dialog-preview { flex: 0 0 auto; display: flex; justify-content: center; }
     .dialog-fields { flex: 1 1 240px; min-width: 0; }
     .dialog-select {
-      padding: 8px 10px; border-radius: 5px; background-color: #112244; color: white; border: 1px solid #5577aa; font-family: inherit;
+      padding: 8px 10px; border-radius: 10px; background-color: var(--card); color: var(--ink); border: 3px solid var(--line); font-weight: 700;
     }
+    .dialog-select:focus, .modal-search:focus { outline: 3px solid var(--sel-y); outline-offset: 1px; }
     .dialog-parents { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
-    .dialog-label { font-size: 0.85em; color: #88bbff; }
-    .dialog-parent-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #112244; padding: 6px 10px; border-radius: 6px; }
-    .dialog-actions { display: flex; gap: 8px; align-items: center; padding: 12px 15px; border-top: 2px solid #334488; flex-wrap: wrap; }
-    .add-to-tree-summary { background: #112244; border: 1px solid #5577aa; border-radius: 6px; padding: 8px 10px; color: #fff; font-weight: bold; font-size: 0.9em; }
-    .add-to-tree-list { display: flex; flex-direction: column; gap: 6px; }
+    .dialog-label { font-size: 0.9em; color: var(--ink); }
+    .dialog-parent-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--card);
+      border: 2px solid var(--line); padding: 6px 10px; border-radius: 10px;
+    }
+    .dialog-actions { display: flex; gap: 8px; align-items: center; padding: 12px 15px; border-top: 3px solid var(--line); background: var(--cream-d); flex-wrap: wrap; }
+    .add-to-tree-summary { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 0.95em; }
+    .add-to-tree-list { display: flex; flex-direction: column; gap: 8px; }
     .add-to-tree-option { text-align: left; }
-    .add-to-tree-option { display: flex; align-items: center; gap: 8px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
-    .add-to-tree-option.active { background: #334488; border-color: #88bbff; color: #fff; box-shadow: 0 0 0 2px #fff; }
+    .add-to-tree-option { display: flex; align-items: center; gap: 8px; }
+    .add-to-tree-option.active { background: #fff; box-shadow: 0 0 0 3px var(--sel-y), 0 0 0 6px var(--line); }
+    .add-to-tree-option.active::before { content: '▶'; color: var(--cursor); }
     .add-to-tree-shell { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
-    .add-to-tree-branch { display: none; flex-direction: column; gap: 6px; background: #112244; border: 1px solid #5577aa; border-radius: 6px; padding: 8px 10px; }
+    .add-to-tree-branch { display: none; flex-direction: column; gap: 6px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; }
     .add-to-tree-new { display: flex; gap: 8px; flex-wrap: wrap; }
     .add-to-tree-new .modal-search { min-width: 0; flex: 1 1 160px; }
     .add-to-tree-btn { width: 100%; }
 
-    /* --- CUSTOM TAMA SELECTOR MODAL --- */
+    /* --- CUSTOM TAMA SELECTOR MODAL: a full menu screen --- */
     .modal-overlay {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.8); z-index: 1000; justify-content: center; align-items: center;
+      background: rgba(5, 5, 40, 0.75); z-index: 1000; justify-content: center; align-items: center;
     }
     #tamaModal { z-index: 1100; } /* the Tama picker can open on top of the tree dialogs */
     #confirmDialog { z-index: 1200; } /* confirmations sit above everything */
-    .confirm-message { color: #fff; line-height: 1.4; white-space: pre-line; }
+    .confirm-message { color: var(--ink); line-height: 1.45; white-space: pre-line; font-weight: 600; }
     .modal-content {
-      background-color: #001a4d; border: 3px solid #88bbff; border-radius: 15px;
-      width: 90%; max-width: 950px; height: 85vh; display: flex; flex-direction: column;
-      box-shadow: 0 0 20px rgba(136, 187, 255, 0.5);
+      background-color: var(--screen); background-image: var(--grid-bg); background-size: 16px 16px, 16px 16px, 100% 100%;
+      border: 7px solid var(--bezel); border-radius: 18px; color: var(--ink);
+      width: 90%; max-width: 950px; height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 0 0 3px #3a3a6a, 0 8px 0 3px #05051a;
     }
     .modal-header {
-      padding: 15px; border-bottom: 2px solid #334488; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      background: linear-gradient(var(--band-hi) 0 3px, var(--band) 3px calc(100% - 3px), var(--band-lo) calc(100% - 3px));
+      border-bottom: 3px solid var(--line);
     }
-    .modal-header h2 { margin: 0; color: #ffb3d9; font-size: 1.2em; flex: 1; min-width: 150px;}
+    .modal-header h2 { margin: 0; color: #fff; font-size: 1.3em; flex: 1; min-width: 150px; text-transform: uppercase; text-shadow: 2px 2px 0 var(--band-lo); }
     .modal-search {
-      flex: 2; padding: 8px; border-radius: 5px; border: 1px solid #5577aa;
-      background-color: #112244; color: white; font-family: inherit; min-width: 200px;
+      flex: 2; padding: 8px 12px; border-radius: 10px; border: 3px solid var(--line);
+      background-color: #fff; color: var(--ink); min-width: 200px; font-weight: 700;
     }
-    .modal-btn {
-      padding: 8px 15px; border-radius: 5px; background-color: #334488; color: white;
-      border: 1px solid #5577aa; cursor: pointer; font-weight: bold;
-    }
-    .modal-btn:hover { background-color: #4466aa; }
-    .modal-btn.close { background-color: #aa3344; border-color: #ff5566; }
-    .modal-btn.close:hover { background-color: #cc4455; }
-    .modal-btn:disabled { opacity: 0.45; cursor: default; background-color: #334488; }
 
-    /* Field filter chips */
-    .modal-filters {
-      display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 15px; border-bottom: 2px solid #334488; flex-shrink: 0;
-    }
+    /* Field filter chips: small menu bars */
+    .modal-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 15px; flex-shrink: 0; }
     .filter-chip {
-      padding: 5px 11px; border-radius: 999px; background-color: #112244; color: #aabbdd;
-      border: 1px solid #5577aa; cursor: pointer; font-size: 0.85em; font-weight: bold; font-family: inherit;
+      padding: 4px 11px; border-radius: 10px; background-color: var(--cream); color: var(--ink);
+      border: 2px solid var(--line); cursor: pointer; font-size: 0.9em; box-shadow: 0 3px 0 rgba(0, 0, 50, 0.45);
     }
-    .filter-chip:hover { background-color: #1a3366; color: #fff; }
-    .filter-chip.active { background-color: #ffb3d9; color: #000; border-color: #fff; }
+    .filter-chip:hover { background-color: #fffff2; }
+    .filter-chip.active { background-color: #fff; box-shadow: 0 0 0 2px var(--sel-y), 0 0 0 4px var(--line); }
+    .filter-chip.active::before { content: '▶ '; color: var(--cursor); }
 
     .modal-body {
-      padding: 15px 15px 100px 15px; 
-      overflow-y: auto; display: grid; 
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 15px;
+      padding: 15px 15px 100px 15px;
+      overflow-y: auto; display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px;
       align-content: start;
     }
-    
-    /* Tama Cards in Modal */
+
+    /* Tama Cards in Modal: collection cards */
     .tama-card {
-      background-color: #112244; border: 2px solid #5577aa; border-radius: 10px;
-      padding: 15px; text-align: center; cursor: pointer; transition: all 0.2s;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      background-color: var(--card); border: 4px solid var(--card-frame); border-radius: 12px;
+      padding: 15px; text-align: center; cursor: pointer; transition: transform 0.1s;
+      display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 0 0 3px var(--line), var(--shadow);
     }
-    .tama-card:hover {
-      border-color: #ffb3d9; background-color: #1a3366; transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0,0,0,0.5);
-    }
-    .tama-card.selected { border-color: #88ff88; background-color: #224422; }
-    .tama-card.default-card { border-color: #ffb3d9; border-style: dashed; }
+    .tama-card:hover { border-color: var(--sel-o); box-shadow: 0 0 0 3px var(--sel-y), 0 0 0 6px var(--line), var(--shadow); transform: translateY(-2px); }
+    .tama-card.selected { border-color: var(--sel-o); background-color: #fffbe0; box-shadow: 0 0 0 3px var(--sel-y), 0 0 0 6px var(--line), var(--shadow); }
+    .tama-card.default-card { border-style: dashed; }
     /* Color picker: swatch cards instead of Tama sprites */
     .modal-body.color-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
     .color-card { gap: 8px; padding: 14px 10px; }
     .color-card-swatch {
-      width: 72px; height: 72px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 3px #000062;
+      width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px var(--line), var(--shadow);
       display: flex; align-items: center; justify-content: center;
     }
-    .color-card-swatch.none { background: #001a4d; color: #8899cc; font-size: 1.6em; font-weight: bold; }
-    .color-card-sub { font-size: 0.75em; color: #c8d4ff; line-height: 1.2; }
-    
+    .color-card-swatch.none { background: var(--cream); color: var(--ink-soft); font-size: 1.6em; font-weight: 800; }
+    .color-card-sub { font-size: 0.75em; color: var(--ink-soft); line-height: 1.2; }
+
     /* Mini Sprite Renderer - Using exact main view logic but scaled up */
     .mini-sprite {
-      width: 100%; height: 180px; 
+      width: 100%; height: 180px;
       overflow: hidden;
       display: flex; justify-content: center; align-items: center;
     }
     .mini-sprite-inner {
       display: grid;
-      width: 260px; height: 260px; 
-      transform: scale(0.85); 
+      width: 260px; height: 260px;
+      transform: scale(0.85);
       transform-origin: center center;
     }
     .mini-sprite-inner img {
-      grid-column: 1; grid-row: 1; 
+      grid-column: 1; grid-row: 1;
       width: 130px; height: 130px;
       pointer-events: none;
     }
 
-    .tama-name {
-      font-size: 0.95em; color: #fff; font-weight: bold; line-height: 1.2;
-    }
+    .tama-name { font-size: 1em; color: var(--ink); line-height: 1.2; }
 
-    /* --- TABLET: tabs move back above the content; two flex columns (Selector+Paths | Preview+Stage) --- */
+    /* Error / empty text written by the scripts */
+    .text-error { color: var(--red-d); font-size: 0.9em; font-weight: 700; }
+    .text-muted { color: var(--ink-soft); font-size: 0.9em; font-style: italic; }
+
+    /* --- TABLET: tab menu moves above the screen; two flex columns (Selector+Paths | Preview+Stage) --- */
     @media (max-width: 950px) {
       .left-column { flex: 0 0 280px; }
-      .app-layout { flex-direction: column; align-items: stretch; }
-      .tabs { flex-direction: row; width: 100%; margin-top: 0; gap: 5px; }
-      .tab-btn { flex: 1; text-align: center; border: 2px solid #334488; border-bottom: none; border-radius: 10px 10px 0 0; }
-      .tab-btn.active { border-color: #88bbff; }
+      .app-layout { flex-direction: column; align-items: stretch; gap: 16px; }
+      .tabs { flex-direction: row; width: 100%; margin-top: 0; gap: 12px; padding: 0 6px; box-sizing: border-box; }
+      .tab-btn { flex: 1; text-align: center; }
     }
 
     /* --- PHONE: single column --- */
@@ -549,43 +661,42 @@
       body { padding: 10px; }
       .header { flex-direction: column; gap: 8px; text-align: center; margin-bottom: 12px; }
       .header img { width: 160px; height: auto; }
-      .main-title { font-size: 1.3em; }
+      .main-title { font-size: 1.4em; }
       .header-text { font-size: 0.95em; }
 
-      .tab-btn { padding: 8px 4px; font-size: 0.9em; }
+      .tabs { gap: 8px; padding: 0 4px; }
+      .tab-btn { flex: 1 1 0; min-width: 0; padding: 7px 3px; font-size: 0.78em; white-space: normal; line-height: 1.2; }
+      .tab-btn.active::before { margin-right: 2px; }
 
-      .tab-content { padding: 10px; border-radius: 0 0 12px 12px; }
+      .tab-content { padding: 10px; border-width: 5px; }
       .step-by-step-container { gap: 12px; }
       .left-column, .right-column { flex: 1 1 100%; min-width: 0; gap: 12px; }
 
       /* Gene Mixer: parents stacked, two babies per row */
       .gene-mixer-container { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
-      .gene-cross { font-size: 1.5em; }
-      .gene-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .gene-cross { font-size: 1.8em; justify-self: center; }
+      .gene-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .gene-result .mini-preview { zoom: 0.5; }
       .gene-result-info { font-size: 0.75em; }
 
       /* Section switcher: one half of the tab at a time */
       .mobile-switch {
-        display: flex; gap: 6px; position: sticky; top: 0; z-index: 5; margin: -10px -10px 12px; padding: 8px 10px;
-        background: rgba(0, 20, 60, 0.97); border-bottom: 2px solid #334488;
+        display: flex; gap: 8px; position: sticky; top: 0; z-index: 5; margin: -10px -10px 12px; padding: 10px;
+        background: linear-gradient(var(--band-hi) 0 3px, var(--band) 3px calc(100% - 3px), var(--band-lo) calc(100% - 3px));
+        border-bottom: 3px solid var(--line);
       }
-      .mobile-switch-btn {
-        flex: 1; padding: 9px 6px; border-radius: 8px; border: 2px solid #334488; background: #001a4d;
-        color: #8899cc; font-weight: bold; font-size: 0.9em; font-family: inherit; cursor: pointer;
-      }
-      .mobile-switch-btn.active { background: #ffb3d9; color: #000; border-color: #fff; }
+      .mobile-switch-btn { flex: 1; padding: 8px 6px; font-size: 0.9em; }
       .step-by-step-container[data-mobile-section="setup"] .right-column,
       .step-by-step-container[data-mobile-section="progress"] .left-column { display: none; }
       .image-stack { flex-direction: column; }
 
       /* Selector modal */
-      .modal-content { width: 96%; height: 92vh; }
+      .modal-content { width: 96%; height: 92vh; border-width: 5px; }
       .modal-header { padding: 10px; }
       .modal-filters { flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; }
       .filter-chip { flex-shrink: 0; }
       .modal-search { min-width: 0; flex-basis: 100%; order: 3; }
-      .modal-body { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 10px 10px 80px 10px; }
+      .modal-body { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; padding: 10px 10px 80px 10px; }
       .tama-card { padding: 8px; gap: 6px; }
       .mini-sprite { height: 120px; }
       .mini-sprite-inner { transform: scale(0.55); }
@@ -628,7 +739,7 @@
       <div class="selector-panel ui-card">
         
         <!-- TAMA CUSTOMIZATION -->
-        <h3 style="margin-top: 0; color: #ffb3d9; border-bottom: 2px solid #5577aa; padding-bottom: 5px;">Tama Selector</h3>
+        <h3 class="panel-title">Tama Selector</h3>
         
         <div class="custom-select-group">
           <label>Select Target Adult Tama:</label>
@@ -659,9 +770,9 @@
 
       <!-- PATHS -->
       <div class="paths-panel ui-card">
-        <h3 style="margin-top: 0; color: #ffb3d9; border-bottom: 2px solid #5577aa; padding-bottom: 5px;">Paths</h3>
+        <h3 class="panel-title">Paths</h3>
         <div id="pathsContainer" class="paths-container">
-          <div style="color: #8899cc; font-size: 0.9em; font-style: italic;">Select a Base Tama first...</div>
+          <div class="text-muted">Select a Base Tama first...</div>
         </div>
       </div>
       </div>
@@ -727,7 +838,7 @@
       <div class="controls-panel ui-card">
 
         <!-- STAGE -->
-        <h3 style="margin-top: 0; color: #88ff88; border-bottom: 2px solid #5577aa; padding-bottom: 5px;">Stage</h3>
+        <h3 class="panel-title mint">Stage</h3>
 
         <div class="stage-tabs">
           <div class="stage-tab active" id="tab-baby" onclick="updateStage(0)">Baby</div>
@@ -913,13 +1024,29 @@
   <script>
     let tamaData = {};
 
-    // Body colors: each Tama's "color" in tama_defs.json is one of these keys
-    const TAMA_COLORS = {
-      red: 'FF6563', hot_pink: 'FF82B5', purple: 'AD61F7', indigo: '7371EF',
-      blue: '4AA6FF', teal: 'ADEFEF', green: '7BDB3A', yellow: 'FFEB52',
-      orange: 'FFA663', light_pink: 'FFD2EF', lavender: 'D6D2FF', sky_blue: '73CEFF',
-      light_green: 'ADEB7B', light_yellow: 'FFF294', white: 'FFFFFF', gray: 'A5A6BD'
+    // The 16 Paradise body colors. Each is a ramp of shades taken from the game's sprites:
+    // 0 is the color's main tone, negative steps are darker, positive steps are lighter.
+    // A Tama's color.png marks which step each body pixel uses (see tintSprite).
+    const COLOR_RAMPS = {
+      red:          { '-1': 'DE3531', 0: 'FF6563', 1: 'FF8E8C', 2: 'FFC2C5' },
+      hot_pink:     { '-2': 'D65184', '-1': 'FF5994', 0: 'FF82B5', 1: 'FFBAE6' },
+      purple:       { '-1': '8430DE', 0: 'AD61F7', 1: 'DE8AFF', 2: 'EFBEFF' },
+      indigo:       { '-1': '5A61D6', 0: '7375EF', 1: '949AFF', 2: 'B5B6FF', 3: 'D6D2FF', 4: 'E6E3FF' },
+      blue:         { '-1': '218AE6', 0: '4AA6FF', 1: '73C6FF' },
+      teal:         { '-1': '5ABAB5', 0: '8CD7D6', 1: 'ADEFEF', 2: 'CEF7F7' },
+      green:        { '-1': '5AB621', 0: '7BDB3A', 1: 'ADEB7B', 2: 'D6FFA5' },
+      yellow:       { '-1': 'F7CA31', 0: 'FFEB52', 1: 'FFF3AD' },
+      orange:       { '-1': 'F78631', 0: 'FFA663', 1: 'FFD28C', 2: 'FFE7C5' },
+      light_pink:   { '-1': 'FFB2E6', 0: 'FFD2EF', 1: 'FFE3F7' },
+      lavender:     { '-2': '949AFF', '-1': 'B5B6FF', 0: 'D6D2FF', 1: 'E6E3FF' },
+      sky_blue:     { '-1': '4AA6FF', 0: '73CEFF', 1: 'ADEBFF', 2: 'D6F3FF' },
+      light_green:  { '-1': '7BDB3A', 0: 'ADEB7B', 1: 'D6FFA5', 2: 'E6FFA5' },
+      light_yellow: { '-1': 'FFEB52', 0: 'FFF294', 1: 'FFFBDE', 2: 'FFFFEF' },
+      white:        { '-3': 'D6D7CE', '-2': 'DEDFDE', '-1': 'E6E7E6', 0: 'FFFFFF' },
+      gray:         { '-1': '8486A5', 0: 'A5A6BD', 1: 'CECEE6', 2: 'E6E7F7' }
     };
+    // Body colors: each Tama's "color" in tama_defs.json is one of these keys (hex = the ramp's main tone)
+    const TAMA_COLORS = Object.fromEntries(Object.entries(COLOR_RAMPS).map(([key, ramp]) => [key, ramp[0]]));
     // Hex for a Tama's body color (unknown keys fall back to white)
     const tamaColorHex = id => TAMA_COLORS[tamaData[id].color] || 'FFFFFF';
     // "hot_pink" -> "Hot Pink"
@@ -1585,7 +1712,7 @@
         const defaultCard = document.createElement('div');
         defaultCard.className = `tama-card default-card ${selectedId === 'default' ? 'selected' : ''}`;
         defaultCard.innerHTML = `
-          <div class="mini-sprite" style="display:flex;align-items:center;justify-content:center;color:#8899cc;font-size:1em;text-align:center;">Default</div>
+          <div class="mini-sprite" style="display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-weight:800;font-size:1em;text-align:center;">Default</div>
           <div class="tama-name">${ctx.defaultLabel}</div>
         `;
         defaultCard.onclick = () => selectTama('default');
@@ -2932,11 +3059,11 @@
           });
           pathsContainer.children[0].click();
         } else {
-          pathsContainer.innerHTML = '<div style="color: #ff8888; font-size: 0.9em;">No paths available</div>';
+          pathsContainer.innerHTML = '<div class="text-error">No paths available</div>';
           updateUI();
         }
       } else {
-        pathsContainer.innerHTML = '<div style="color: #ff8888; font-size: 0.9em;">No paths available</div>';
+        pathsContainer.innerHTML = '<div class="text-error">No paths available</div>';
         updateUI();
       }
     }
@@ -2949,14 +3076,25 @@
     }
 
     // --- BODY COLOR TINTING ---
-    // color.png is a grayscale shading map. The most common gray is the body's main tone: it becomes exactly
-    // the target color. Darker grays become proportionally darker shades of it (shadows), lighter grays
-    // blend toward white (highlights). Results are cached per sprite + color.
+    // color.png is a grayscale map of ramp steps: gray 128 is the color's main tone, every 24 darker is one
+    // step darker on the color's ramp (COLOR_RAMPS), every 24 lighter one step lighter. Changing the color
+    // swaps in the new color's shade at the same step, like the game. Results are cached per sprite + color.
     const tintCache = {};
+    const TINT_MAIN_GRAY = 128, TINT_STEP = 24;
 
     function hexToRgb(hex) {
       const n = parseInt(String(hex).replace('#', ''), 16);
       return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    // A ramp's shade at a step; steps past the ramp's ends keep darkening / lightening from its last shade
+    function rampShade(ramp, step) {
+      if (ramp[step]) return hexToRgb(ramp[step]);
+      const steps = Object.keys(ramp).map(Number);
+      const lo = Math.min(...steps), hi = Math.max(...steps);
+      if (step < lo) return hexToRgb(ramp[lo]).map(v => v * Math.pow(0.82, lo - step));
+      const t = 1 - Math.pow(0.5, step - hi);
+      return hexToRgb(ramp[hi]).map(v => v + (255 - v) * t);
     }
 
     function loadImage(src) {
@@ -2980,22 +3118,14 @@
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const px = imageData.data;
 
-          // Find the body's main tone (most common opaque gray)
-          const counts = new Array(256).fill(0);
-          for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 0) counts[px[i]]++;
-          const mainGray = Math.max(1, counts.indexOf(Math.max(...counts)));
-
-          const [r, g, b] = hexToRgb(hex);
+          const colorKey = Object.keys(TAMA_COLORS).find(k => TAMA_COLORS[k] === String(hex).toUpperCase());
+          const ramp = COLOR_RAMPS[colorKey] || { 0: hex };
+          const shades = {};
           for (let i = 0; i < px.length; i += 4) {
             if (px[i + 3] === 0) continue;
-            const gray = px[i];
-            if (gray <= mainGray) {
-              const k = gray / mainGray;          // shadow: scale the color down
-              px[i] = r * k; px[i + 1] = g * k; px[i + 2] = b * k;
-            } else {
-              const t = (gray - mainGray) / (255 - mainGray); // highlight: blend toward white
-              px[i] = r + (255 - r) * t; px[i + 1] = g + (255 - g) * t; px[i + 2] = b + (255 - b) * t;
-            }
+            const step = Math.round((px[i] - TINT_MAIN_GRAY) / TINT_STEP);
+            if (!shades[step]) shades[step] = rampShade(ramp, step);
+            [px[i], px[i + 1], px[i + 2]] = shades[step];
           }
           ctx.putImageData(imageData, 0, 0);
           return canvas.toDataURL();
@@ -3084,6 +3214,125 @@
     }
 
     window.onload = loadTamaData;
+  </script>
+
+  <!-- SOUND EFFECTS: soft chimes modeled on the Paradise's own beeps (same pitches and timing),
+       made by the browser on the fly; no audio files. -->
+  <script>
+    (() => {
+      // Notes are [frequency Hz, length ms]; frequency 0 is a gap. Pitches and lengths come from the device:
+      // every press is one flat B6 beep, confirms climb B6 → C7 → E7 → G7, the dial ticks at ~5 kHz.
+      const B6 = 1976, C7 = 2093, CS7 = 2217, D7 = 2349, AS6 = 1865, A6 = 1760, GS6 = 1661, E7 = 2637, G7 = 3136, G6 = 1568, E6 = 1319;
+      const SOUNDS = {
+        press:   { p: 1, notes: [[B6, 45]] },                                   // any button
+        move:    { p: 2, notes: [[4978, 18], [0, 25], [4978, 18]], vol: 0.6 },  // ▲ ▼ / branch moves
+        back:    { p: 2, notes: [[CS7, 45]] },                                  // cancel, close, clear
+        open:    { p: 3, notes: [[B6, 45], [C7, 45], [E7, 40], [G6, 40]] },    // a menu or dialog opens
+        confirm: { p: 4, notes: [[B6, 48], [C7, 45], [E7, 40], [G7, 50]] },    // pick, save, add
+        cancel:  { p: 4, notes: [[B6, 48], [C7, 45], [E6, 30], [G6, 45]] },    // answered "no"
+        heart:   { p: 5, notes: [[C7, 65], [CS7, 50], [C7, 70]] },             // pairing
+        remove:  { p: 5, notes: [[B6, 45], [0, 10], [B6, 95]] },               // deleting
+        error:   { p: 6, notes: [[B6, 85], [0, 12], [B6, 85], [0, 12], [B6, 45]] }, // not allowed
+        mix:     { p: 6, notes: [[C7, 65], [CS7, 65], [C7, 65], [D7, 60], [CS7, 65], [AS6, 65], [CS7, 65], [B6, 65], [D7, 60], [GS6, 65],
+                                 [A6, 65], [0, 60], [B6, 48], [C7, 45], [E7, 40], [G7, 70]] }, // Gene Mixer shuffling
+      };
+      const PITCH = 0.5;    // everything one octave below the device (same melodies, lower and gentler)
+      const VOLUME = 0.016; // quiet: matches volume 0.05 on sfx-preview.html
+      const KEY = 'paradiseCalc.sound';
+      let on = localStorage.getItem(KEY) !== 'off';
+      let ctx = null, pending = null;
+
+      function render(name) {
+        if (!on) return;
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        const s = SOUNDS[name];
+        // Soft style: triangle wave, flat like the device's beep with tiny fades, plus a light echo
+        const out = ctx.createGain(); out.gain.value = VOLUME * (s.vol || 1); out.connect(ctx.destination);
+        const echo = ctx.createDelay(); echo.delayTime.value = 0.09;
+        const fb = ctx.createGain(); fb.gain.value = 0.22;
+        out.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(ctx.destination);
+        let t = ctx.currentTime + 0.01;
+        for (const [freq, ms] of s.notes) {
+          const len = ms / 1000;
+          if (freq) {
+            const osc = ctx.createOscillator(), env = ctx.createGain();
+            osc.type = 'triangle'; osc.frequency.value = freq * PITCH;
+            env.gain.setValueAtTime(0, t);
+            env.gain.linearRampToValueAtTime(1, t + 0.004);
+            env.gain.setValueAtTime(1, t + len - 0.006);
+            env.gain.linearRampToValueAtTime(0, t + len);
+            osc.connect(env); env.connect(out); osc.start(t); osc.stop(t + len + 0.02);
+          }
+          t += len;
+        }
+      }
+
+      // One click can trigger several sounds (picking a Tama also closes the picker): play only the most important
+      function sfx(name) {
+        if (!on || !SOUNDS[name]) return;
+        if (pending && SOUNDS[pending].p >= SOUNDS[name].p) return;
+        const first = !pending;
+        pending = name;
+        if (first) setTimeout(() => { const n = pending; pending = null; render(n); }, 0);
+      }
+      window.sfx = sfx;
+
+      // Wrap the page's action functions; their own code is unchanged
+      const wrap = (fnName, pick) => {
+        const orig = window[fnName];
+        if (typeof orig !== 'function') return;
+        window[fnName] = function (...args) {
+          const before = typeof pick === 'function' ? pick.call(this, 'before', args) : null;
+          const result = orig.apply(this, args);
+          const name = typeof pick === 'function' ? pick.call(this, 'after', args, before, result) : pick;
+          if (name) sfx(name);
+          return result;
+        };
+      };
+      ['openModalFor', 'openTreeDialog', 'openAddToTreeDialog'].forEach(f => wrap(f, 'open'));
+      ['closeModal', 'closeTreeDialog', 'closeAddToTreeDialog', 'clearGeneParents', 'resetStepToDefault', 'unlinkMember'].forEach(f => wrap(f, 'back'));
+      ['saveTreeDialog', 'addCurrentToTree', 'useGeneResult', 'createTree', 'addTreeLine'].forEach(f => wrap(f, 'confirm'));
+      ['moveMemberRow', 'moveMemberToLine'].forEach(f => wrap(f, 'move'));
+      wrap('toggleShellMenu', () => (document.getElementById('shellMenu').classList.contains('open') ? 'open' : 'back'));
+      // Picking a Tama: a confirm, or the shuffle when it completes a pair in the Gene Mixer
+      wrap('selectTama', function (phase) {
+        if (phase === 'before') return modalContext;
+        const ctxName = arguments[2];
+        return (ctxName === 'gene-a' || ctxName === 'gene-b') && geneState.a.id && geneState.b.id ? 'mix' : 'confirm';
+      });
+      // Linking in the Family Tree: a heart for partners, a confirm for a child, the error beeps when refused
+      wrap('finishConnect', function (phase) {
+        if (phase === 'before') return treeConnect && treeConnect.mode;
+        if (treeConnect) return 'error'; // still linking: the link was refused
+        return arguments[2] === 'pair' ? 'heart' : 'confirm';
+      });
+      // Confirmations: open chime, then the answer's sound
+      const origConfirm = window.confirmDialog;
+      window.confirmDialog = function (title, message, okLabel = 'OK', altLabel = null) {
+        sfx('open');
+        return origConfirm.apply(this, arguments).then(answer => {
+          sfx(answer === false ? 'cancel' : /delete|remove/i.test(okLabel) ? 'remove' : 'confirm');
+          return answer;
+        });
+      };
+
+      // Every other button press gets the plain beep; refused Tamas in a link get the error beeps
+      const PRESSABLE = 'button, .tab-btn, .stage-tab, .path-btn, .select-trigger, .tama-card, .filter-chip, .tree-box, .tree-tab, .mobile-switch-btn';
+      document.addEventListener('click', e => {
+        if (e.target.closest('.tree-box.connect-disabled')) { sfx('error'); return; }
+        const el = e.target.closest(PRESSABLE);
+        if (el && !el.disabled) sfx('press');
+      }, true);
+
+      // 🔊 / 🔇 toggle in the header, remembered in this browser
+      const btn = document.createElement('button');
+      btn.className = 'modal-btn sound-toggle';
+      const paint = () => { btn.textContent = on ? '🔊 Sound On' : '🔇 Sound Off'; btn.title = on ? 'Turn sound effects off' : 'Turn sound effects on'; };
+      btn.onclick = () => { on = !on; localStorage.setItem(KEY, on ? 'on' : 'off'); paint(); if (on) sfx('confirm'); };
+      paint();
+      document.querySelector('.header').appendChild(btn);
+    })();
   </script>
 
 </body>

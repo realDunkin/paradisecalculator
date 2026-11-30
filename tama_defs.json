@@ -26,7 +26,7 @@
   "water_kid": {
     "name": "Water Kid",
     "stage": 1,
-    "color": "teal",
+    "color": "sky_blue",
     "offsets": { "x": -6, "y": 32 },
     "data": {
       "breedable": false,
@@ -1374,7 +1374,7 @@
   "kuraratchi": {
     "name": "Kuraratchi",
     "stage": 3,
-    "color": "light_yellow",
+    "color": "orange",
     "offsets": { "x": 4, "y": -20 },
     "data": {
       "breedable": true,
@@ -1531,7 +1531,7 @@
   "mermarintchi": {
     "name": "Mermarintchi",
     "stage": 3,
-    "color": "teal",
+    "color": "sky_blue",
     "offsets": { "x": 0, "y": -16 },
     "data": {
       "breedable": true,
@@ -2301,7 +2301,7 @@
   "forest_kid": {
     "name": "Forest Kid",
     "stage": 1,
-    "color": "light_pink",
+    "color": "teal",
     "offsets": { "x": 0, "y": 34 },
     "data": {
       "breedable": false,
@@ -2777,7 +2777,7 @@
   "shiitaketchi": {
     "name": "Shiitaketchi",
     "stage": 3,
-    "color": "white",
+    "color": "light_yellow",
     "offsets": { "x": 0, "y": 20 },
     "data": {
       "breedable": true,
@@ -3048,7 +3048,7 @@
   "frozen_toddle_young": {
     "name": "Frozen Toddle Young",
     "stage": 2,
-    "color": "light_yellow",
+    "color": "orange",
     "offsets": { "x": 0, "y": 18 },
     "data": {
       "breedable": false,
@@ -3386,7 +3386,7 @@
   "kuikuitchi": {
     "name": "Kuikuitchi",
     "stage": 3,
-    "color": "white",
+    "color": "light_yellow",
     "offsets": { "x": -10, "y": -6 },
     "data": {
       "breedable": true,
@@ -3522,7 +3522,7 @@
   "yashikitchi": {
     "name": "Yashikitchi",
     "stage": 3,
-    "color": "light_yellow",
+    "color": "orange",
     "offsets": { "x": 2, "y": 20 },
     "data": {
       "breedable": true,
@@ -3752,7 +3752,7 @@
   "wolftchi": {
     "name": "Wolftchi",
     "stage": 3,
-    "color": "teal",
+    "color": "sky_blue",
     "offsets": { "x": -6, "y": -4 },
     "data": {
       "breedable": true,
@@ -4024,7 +4024,7 @@
   "moosetchi": {
     "name": "Moosetchi",
     "stage": 3,
-    "color": "light_yellow",
+    "color": "orange",
     "offsets": { "x": 0, "y": -16 },
     "data": {
       "breedable": true,
@@ -4058,7 +4058,7 @@
   "raichotchi": {
     "name": "Raichotchi",
     "stage": 3,
-    "color": "white",
+    "color": "light_yellow",
     "offsets": { "x": -2, "y": -26 },
     "data": {
       "breedable": true,
@@ -4418,7 +4418,7 @@
   "water_young": {
     "name": "Water Young",
     "stage": 2,
-    "color": "teal",
+    "color": "sky_blue",
     "offsets": { "x": -8, "y": 30 },
     "data": {
       "breedable": false,
@@ -4454,7 +4454,7 @@
   "curl_young": {
     "name": "Curl Young",
     "stage": 2,
-    "color": "light_yellow",
+    "color": "orange",
     "offsets": { "x": 0, "y": 18 },
     "data": {
       "breedable": false,
@@ -4478,7 +4478,7 @@
   "fluffy_young": {
     "name": "Fluffy Young",
     "stage": 2,
-    "color": "teal",
+    "color": "sky_blue",
     "offsets": { "x": 0, "y": 8 },
     "data": {
       "breedable": false,
@@ -4774,7 +4774,7 @@
   "hanawatchi": {
     "name": "Hanawatchi",
     "stage": 3,
-    "color": "white",
+    "color": "light_yellow",
     "offsets": { "x": 0, "y": 12 },
     "data": {
       "breedable": true,
@@ -4876,7 +4876,7 @@
   "quepealetchi": {
     "name": "Quepealetchi",
     "stage": 3,
-    "color": "light_yellow",
+    "color": "orange",
     "offsets": { "x": 0, "y": -2 },
     "data": {
       "breedable": true,
@@ -5119,7 +5119,7 @@
   "makiko": {
     "name": "Makiko",
     "stage": 3,
-    "color": "lavender",
+    "color": "purple",
     "offsets": { "x": -2, "y": 4 },
     "data": {
       "breedable": true,
@@ -5221,7 +5221,7 @@
   "melodytchi": {
     "name": "Melodytchi",
     "stage": 3,
-    "color": "white",
+    "color": "light_yellow",
     "offsets": { "x": 2, "y": 10 },
     "data": {
       "breedable": true,
@@ -5255,7 +5255,7 @@
   "moriritchi": {
     "name": "Moriritchi",
     "stage": 3,
-    "color": "white",
+    "color": "light_yellow",
     "offsets": { "x": 0, "y": 10 },
     "data": {
       "breedable": true,
@@ -5711,7 +5711,7 @@
   "yukitytchi": {
     "name": "Yukitytchi",
     "stage": 3,
-    "color": "teal",
+    "color": "sky_blue",
     "offsets": { "x": 0, "y": -12 },
     "data": {
       "breedable": true,
